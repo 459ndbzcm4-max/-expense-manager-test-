@@ -1025,7 +1025,7 @@ async function deriveBackupKey(password,salt){const material=await crypto.subtle
 function backupPayload(){const copy=JSON.parse(JSON.stringify(data));copy.version=2;copy.moneyUnit='fils';return copy;}
 function ensureBackupSize(output,label='النسخة الاحتياطية',maxBytes=MAX_BACKUP_BYTES){const size=toBytes(output).length;if(size>maxBytes)throw new Error('حجم '+label+' ('+size+' بايت) يتجاوز الحد المسموح ('+maxBytes+' بايت).');return output;}
 function normalizeInstallmentPlansForBackup(candidate){
- const validDate=value=>typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&(()=>{const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;})();
+ const validDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&(()=>{const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;})();
  (candidate.debts||[]).forEach(debt=>{
   const plan=debt&&debt.installmentPlan;if(!plan)return;
   const rows=Array.isArray(plan.installments)?plan.installments:[];
