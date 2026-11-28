@@ -1024,8 +1024,29 @@ async function sha256Hex(value){const digest=await crypto.subtle.digest('SHA-256
 async function deriveBackupKey(password,salt){const material=await crypto.subtle.importKey('raw',toBytes(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
 function backupPayload(){const copy=JSON.parse(JSON.stringify(data));copy.version=2;copy.moneyUnit='fils';return copy;}
 function ensureBackupSize(output,label='النسخة الاحتياطية',maxBytes=MAX_BACKUP_BYTES){const size=toBytes(output).length;if(size>maxBytes)throw new Error('حجم '+label+' ('+size+' بايت) يتجاوز الحد المسموح ('+maxBytes+' بايت).');return output;}
+function normalizeInstallmentPlansForBackup(candidate){
+ const validDate=value=>typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&(()=>{const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;})();
+ (candidate.debts||[]).forEach(debt=>{
+  const plan=debt&&debt.installmentPlan;if(!plan)return;
+  const rows=Array.isArray(plan.installments)?plan.installments:[];
+  const count=Number.isInteger(plan.count)?plan.count:rows.length;
+  const frequency=plan.frequency;
+  const firstDue=validDate(plan.firstDue)?plan.firstDue:(rows.find(row=>row&&validDate(row.due))||{}).due;
+  const amount=Number(debt.amount);
+  const validRows=rows.length===count&&rows.every((row,index)=>row&&row.number===index+1&&Number.isSafeInteger(Number(row.amount))&&Number(row.amount)>0&&validDate(row.due));
+  const sum=rows.reduce((total,row)=>total+Number(row&&row.amount||0),0);
+  const alreadyValid=['monthly','weekly'].includes(frequency)&&Number.isInteger(count)&&count>=2&&count<=120&&validDate(plan.firstDue)&&validRows&&sum===amount&&rows[0]&&rows[0].due===plan.firstDue&&rows.every((row,index)=>index===0||row.due>rows[index-1].due);
+  if(alreadyValid)return;
+  if(!Number.isSafeInteger(amount)||amount<=0||!Number.isInteger(count)||count<2||count>120||!['monthly','weekly'].includes(frequency)||!validDate(firstDue))
+   throw new Error('تعذر إصلاح خطة التقسيط للذمة '+String(debt.id||'غير معروفة')+'؛ بيانات أصل الخطة (عدد الدفعات/التكرار/تاريخ أول دفعة/المبلغ) غير مكتملة. لم تُحذف الذمة أو الخطة.');
+  const rebuilt=makeInstallmentPlan(amount,count,firstDue,frequency);
+  if(!rebuilt)throw new Error('تعذر إعادة بناء خطة التقسيط للذمة '+String(debt.id||'غير معروفة')+'؛ احتفظ بالبيانات الأصلية.');
+  debt.installmentPlan=rebuilt;
+ });
+ return candidate;
+}
 async function makeBackup(encrypted){
- const payload=backupPayload();validateBackupSettings(payload);validateBackupCollections(payload);validateBackupFinancialRecords(payload);const relations=validateDebtRelations(payload);if(!relations.valid)throw new Error('تعذر إنشاء النسخة؛ علاقات الذمم والتسويات غير سليمة: '+relations.errors.slice(0,4).join('؛ '));
+ const payload=normalizeInstallmentPlansForBackup(backupPayload());validateBackupSettings(payload);validateBackupCollections(payload);validateBackupFinancialRecords(payload);const relations=validateDebtRelations(payload);if(!relations.valid)throw new Error('تعذر إنشاء النسخة؛ علاقات الذمم والتسويات غير سليمة: '+relations.errors.slice(0,4).join('؛ '));
  const previous=data;try{data=payload;const journal=getJournalEntries(),validation=validateJournalEntries(journal);if(!validation.valid)throw new Error('تعذر إنشاء النسخة؛ القيود المحاسبية غير متوازنة: '+validation.errors.slice(0,3).join('؛ '));for(const w of data.wallets)if(!walletTimelineValid(w.id))throw new Error('تعذر إنشاء النسخة؛ تسلسل رصيد المحفظة غير صالح: '+w.name);payload.journalEntries=journal;payload.journalValidation=validation;}finally{data=previous;}
  const serialized=JSON.stringify(payload),createdAt=new Date().toISOString();
  if(typeof crypto==='undefined'||!crypto.subtle)throw new Error('التشفير والتحقق الآمن غير متاحين في هذا المتصفح.');
@@ -1193,6 +1214,8 @@ async function runBackupSelfTests(){
  const snapshotFixture={...fresh(),wallets:[{id:'committed-wallet',name:'محفوظة',opening:1250}]};committedDataSnapshot=snapshotFixture;data={...fresh(),wallets:[{id:'uncommitted-wallet',name:'غير محفوظة',opening:999}]};dirty=true;let committedRestore=false;try{restoreCommittedData();committedRestore=data.wallets.length===1&&data.wallets[0].id==='committed-wallet'&&dirty===false;}catch(e){}check('استعادة آخر حالة معتمدة عند تعذر قراءة التخزين',committedRestore,'لا تبقى طفرة الذاكرة غير المحفوظة بعد فشل قراءة localStorage');
  const fileFor=obj=>{const text=JSON.stringify(obj);return {size:new TextEncoder().encode(text).length,text:async()=>text};};
  const basePayload=()=>({...fresh(),wallets:[],transactions:[],transfers:[],debts:[],payments:[],accounts:[],journalEntries:[],audit:[]});
+ const legacyPlanPayload=basePayload();legacyPlanPayload.wallets=[{id:'legacy-plan-wallet',name:'محفظة اختبار خطة قديمة',opening:10000}];legacyPlanPayload.debts=[{id:'legacy-plan-debt',type:'receivable',person:'اختبار خطة قديمة',amount:1000,walletId:'legacy-plan-wallet',transactionId:'legacy-plan-create',date:'2026-01-01',installmentPlan:{frequency:'weekly',count:3,installments:[{number:1,due:'2026-01-08',amount:1000}]}}];legacyPlanPayload.transactions=[{id:'legacy-plan-create',type:'debt_out',amount:1000,walletId:'legacy-plan-wallet',debtId:'legacy-plan-debt',date:'2026-01-01'}];normalizeInstallmentPlansForBackup(legacyPlanPayload);const repairedLegacyPlan=legacyPlanPayload.debts[0].installmentPlan;check('إصلاح خطة تقسيط قديمة ناقصة عند تجهيز النسخة',repairedLegacyPlan.installments.length===3&&repairedLegacyPlan.firstDue==='2026-01-08'&&repairedLegacyPlan.installments.reduce((sum,row)=>sum+row.amount,0)===1000&&validateDebtRelations(legacyPlanPayload).valid,'إعادة بناء الدفعات من المبلغ والعدد والتكرار وأول تاريخ مع إبقاء سجل الذمة والتسوية دون حذف');
+ 
  try{
   data=fresh();
   const financialFixture=()=>({...basePayload(),wallets:[{id:'valid-wallet',name:'اختبار',opening:1000,created:'2026-01-01'}],accounts:[{id:'valid-expense',name:'مصروف',type:'expense'}],transactions:[{id:'valid-tx',type:'expense',amount:100,walletId:'valid-wallet',accountId:'valid-expense',date:'2026-01-02'}],transfers:[]});
