@@ -1029,16 +1029,23 @@ function normalizeInstallmentPlansForBackup(candidate){
  (candidate.debts||[]).forEach(debt=>{
   const plan=debt&&debt.installmentPlan;if(!plan)return;
   const rows=Array.isArray(plan.installments)?plan.installments:[];
-  const count=Number.isInteger(plan.count)?plan.count:rows.length;
-  const frequency=plan.frequency;
-  const firstDue=validDate(plan.firstDue)?plan.firstDue:(rows.find(row=>row&&validDate(row.due))||{}).due;
+  const rawCount=Number(plan.count);
+  const count=Number.isInteger(rawCount)&&rawCount>=2&&rawCount<=120?rawCount:rows.length;
+  const validRowDates=rows.map(row=>row&&row.due).filter(validDate).sort();
+  let firstDue=validDate(plan.firstDue)?plan.firstDue:(validRowDates[0]||'');
+  if(!firstDue&&validDate(debt.date))firstDue=debt.date;
+  let frequency=['monthly','weekly'].includes(plan.frequency)?plan.frequency:'monthly';
+  if(!['monthly','weekly'].includes(plan.frequency)&&validRowDates.length>1){
+   const days=(new Date(validRowDates[1]+'T00:00:00Z')-new Date(validRowDates[0]+'T00:00:00Z'))/86400000;
+   if(days>=6&&days<=8)frequency='weekly';
+  }
   const amount=Number(debt.amount);
   const validRows=rows.length===count&&rows.every((row,index)=>row&&row.number===index+1&&Number.isSafeInteger(Number(row.amount))&&Number(row.amount)>0&&validDate(row.due));
   const sum=rows.reduce((total,row)=>total+Number(row&&row.amount||0),0);
-  const alreadyValid=['monthly','weekly'].includes(frequency)&&Number.isInteger(count)&&count>=2&&count<=120&&validDate(plan.firstDue)&&validRows&&sum===amount&&rows[0]&&rows[0].due===plan.firstDue&&rows.every((row,index)=>index===0||row.due>rows[index-1].due);
+  const alreadyValid=['monthly','weekly'].includes(plan.frequency)&&Number.isInteger(plan.count)&&plan.count>=2&&plan.count<=120&&validDate(plan.firstDue)&&validRows&&sum===amount&&rows[0]&&rows[0].due===plan.firstDue&&rows.every((row,index)=>index===0||row.due>rows[index-1].due);
   if(alreadyValid)return;
-  if(!Number.isSafeInteger(amount)||amount<=0||!Number.isInteger(count)||count<2||count>120||!['monthly','weekly'].includes(frequency)||!validDate(firstDue))
-   throw new Error('تعذر إصلاح خطة التقسيط للذمة '+String(debt.id||'غير معروفة')+'؛ بيانات أصل الخطة (عدد الدفعات/التكرار/تاريخ أول دفعة/المبلغ) غير مكتملة. لم تُحذف الذمة أو الخطة.');
+  if(!Number.isSafeInteger(amount)||amount<=0||!Number.isInteger(count)||count<2||count>120||!validDate(firstDue))
+   throw new Error('تعذر إصلاح خطة التقسيط للذمة '+String(debt.id||'غير معروفة')+'؛ لا تتوفر قيمة الذمة وعدد الدفعات وتاريخ أول دفعة بشكل كافٍ. احتفظ بالبيانات الأصلية؛ لم تُحذف الذمة.');
   const rebuilt=makeInstallmentPlan(amount,count,firstDue,frequency);
   if(!rebuilt)throw new Error('تعذر إعادة بناء خطة التقسيط للذمة '+String(debt.id||'غير معروفة')+'؛ احتفظ بالبيانات الأصلية.');
   debt.installmentPlan=rebuilt;
