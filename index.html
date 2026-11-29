@@ -97,7 +97,7 @@ const defaultAccounts=()=>[
 {id:'default-taxes-expense',name:'الرسوم والضرائب',parentId:'default-expense',type:'expense',level:'leaf'},
 {id:'default-other-expense',name:'مصروفات أخرى',parentId:'default-expense',type:'expense',level:'leaf'}
 ];
-const fresh=()=>({version:2,moneyUnit:'fils',accountsInitialized:true,settings:{digitStyle:'arab',currencyCode:'JOD',currencySymbol:'د.أ'},wallets:[],accounts:defaultAccounts(),transactions:[],transfers:[],debts:[],payments:[],journalEntries:[],journalValidation:null,audit:[]});
+const fresh=()=>({version:2,moneyUnit:'fils',accountsInitialized:true,defaultAccountsSeedVersion:1,settings:{digitStyle:'arab',currencyCode:'JOD',currencySymbol:'د.أ'},wallets:[],accounts:defaultAccounts(),transactions:[],transfers:[],debts:[],payments:[],journalEntries:[],journalValidation:null,audit:[]});
 function validRecordId(value){return typeof value==='string'&&value.length>0&&value.trim()===value;}
 function validateLoadedDataShape(candidate){
  const collections=['wallets','accounts','transactions','transfers','debts','payments','journalEntries','audit'];
@@ -107,6 +107,8 @@ function validateLoadedDataShape(candidate){
 let data=fresh(),dirty=false,filter={from:'',to:''},reportCache={},moneyMigrationPending=false,moneyMigrationUnit=null,dataLoadBlocked=false,dataLoadError='',recoveryImportInProgress=false,moneyMigrationCommitInProgress=false;
 try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&p.version===2){data={...fresh(),...p};if(!Object.prototype.hasOwnProperty.call(p,'accountsInitialized'))data.accountsInitialized=data.accounts.length>0;validateLoadedDataShape(data);moneyMigrationUnit=Object.prototype.hasOwnProperty.call(p,'moneyUnit')?p.moneyUnit:null;if(moneyMigrationUnit===null)data.moneyUnit='JOD';moneyMigrationPending=moneyMigrationUnit!=='fils';}else{dataLoadBlocked=true;dataLoadError='إصدار البيانات المحلية غير معروف؛ أوقفنا فتح التطبيق حتى لا تُستبدل بياناتك.';}}}catch(e){dataLoadBlocked=true;dataLoadError='تعذرت قراءة بنية البيانات المحلية أو التحقق منها. لم نفتح سجلًا جديدًا ولم نكتب فوق البيانات. لا تحذف بيانات الموقع؛ نزّل الملف الأصلي إن أمكن أو استعد نسخة احتياطية. '+String(e&&e.message||e);}
 if(!dataLoadBlocked&&!data.accountsInitialized&&!data.accounts.length){data.accounts=defaultAccounts();data.accountsInitialized=true;}
+function seedDefaultAccounts(target){if(!target||!Array.isArray(target.accounts))throw new Error('قائمة الحسابات غير صالحة لتهيئة الحسابات الافتراضية.');if(Number(target.defaultAccountsSeedVersion)>=1)return 0;const existing=new Set(target.accounts.map(a=>a&&a.id));const missing=defaultAccounts().filter(a=>!existing.has(a.id));target.accounts.push(...missing);target.accountsInitialized=true;target.defaultAccountsSeedVersion=1;return missing.length;}
+if(!dataLoadBlocked){try{seedDefaultAccounts(data);}catch(err){dataLoadBlocked=true;dataLoadError='تعذرت تهيئة الحسابات الافتراضية دون المساس بالبيانات: '+String(err&&err.message||err);}}
 if(!dataLoadBlocked){const defaultIncomeNames={'default-income':['الإيرادات','الدخل'],'default-rent-income':['إيرادات الإيجارات','الإيجارات'],'default-salary-income':['إيرادات الرواتب والأجور','الرواتب والأجور'],'default-sales-income':['إيرادات المبيعات','المبيعات'],'default-services-income':['إيرادات الخدمات','الخدمات'],'default-other-income':['إيرادات أخرى','دخل آخر']};data.accounts.forEach(a=>{const names=defaultIncomeNames[a.id];if(names&&names.includes(a.name))a.name=names[names.length-1];});}
 let committedDataSnapshot=JSON.parse(JSON.stringify(data));
 let lastEventTimestamp=0;
@@ -1230,6 +1232,7 @@ async function runBackupSelfTests(){
  const original=data,originalDirty=dirty,originalCommitted=committedDataSnapshot,oldPrompt=window.prompt,results=[];
  const check=(name,passed,detail='')=>results.push({name,passed:!!passed,detail});
  const isolatedAccounts=[{id:'audit-parent',name:'تصنيف مخصص',level:'parent',type:'expense'},{id:'audit-leaf',name:'فرع بلا نوع مباشر',parentId:'audit-parent',level:'leaf'}];check('تصنيف الحساب الفرعي يعتمد على شجرة النسخة المراد فحصها',accountTypeOf(isolatedAccounts[1],isolatedAccounts)==='expense','لا يعتمد التحقق على شجرة الحسابات الحالية في الجهاز');
+ const seedFixture={accounts:[{id:'custom-account',name:'حساب المستخدم',type:'expense',level:'leaf'}]};const seededCount=seedDefaultAccounts(seedFixture);const seededAgain=seedDefaultAccounts(seedFixture);check('إضافة الحسابات الافتراضية الناقصة دون حذف حسابات المستخدم أو تكرارها',seededCount===defaultAccounts().length&&seededAgain===0&&seedFixture.accounts.some(a=>a.id==='custom-account')&&seedFixture.accounts.filter(a=>a.id==='default-income').length===1,'ترحيل مرة واحدة حسب معرفات الحسابات الافتراضية');
  // اختبارات مستقلة لترحيل وحدة المبالغ دون لمس بيانات المستخدم.
  try{
   const fixture={wallets:[{opening:1}],transactions:[{amount:12.6}],transfers:[{amount:20.6}],debts:[{amount:115}],payments:[{amount:35}]};
