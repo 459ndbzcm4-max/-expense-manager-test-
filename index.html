@@ -30,12 +30,13 @@
 </section>
 <section id="transactions" class="panel">
 <div class="card"><h2>تسجيل معاملة مالية</h2><form id="txForm"><div class="grid">
-<div><label for="txType">نوع المعاملة</label><select id="txType"><option value="expense">مصروف مدفوع</option><option value="income">إيراد مقبوض</option></select></div>
+<div><label for="txPostingSide">طبيعة التسجيل</label><select id="txPostingSide"><option value="debit" selected>مصروف</option><option value="credit">إيراد</option></select></div>
+<div><label for="txType">نوع الحساب</label><select id="txType"><option value="expense">مصروف</option><option value="income">إيراد</option></select></div>
 <div><label for="txDate">التاريخ</label><input id="txDate" type="date" lang="en-GB" dir="ltr" required></div>
 <div><label for="txAmount">المبلغ</label><input id="txAmount" type="text" inputmode="decimal" required placeholder="0.000" autocomplete="off" autocorrect="off" spellcheck="false"></div>
 <div><label for="txWallet">المحفظة</label><select id="txWallet" required></select></div>
 <div><label for="txAccount">الحساب</label><select id="txAccount" required></select></div>
-<div><label for="txPostingSide">طرف الحساب في القيد</label><select id="txPostingSide"><option value="credit">دائن</option><option value="debit" selected>مدين</option></select><p class="muted">الطرف المعتاد: الإيراد دائن، والمصروف مدين. اختر الطرف المقابل عند الرد أو التخفيض أو التصحيح.</p></div>
+
 <div><label for="txDesc">البيان</label><input type="text" id="txDesc" required maxlength="120" placeholder="سبب المعاملة" autocomplete="off" autocorrect="off" spellcheck="false"></div>
 <div class="full"><label for="txNote">ملاحظات (اختياري)</label><textarea id="txNote" autocomplete="off" autocorrect="off" spellcheck="false"></textarea></div></div><div class="actions"><button class="btn" type="submit">حفظ المعاملة</button><button class="btn secondary" type="reset">تفريغ الحقول</button></div></form><p class="muted">وفق الأساس النقدي: الإيراد يُسجّل عند القبض والمصروف عند الدفع. التحويل بين المحافظ لا يُحتسب إيرادًا أو مصروفًا.</p></div>
 <div class="card"><h2>سجل المعاملات</h2><div class="grid"><div><label for="txFrom">من تاريخ</label><input type="date" lang="en-GB" dir="ltr" id="txFrom"></div><div><label for="txTo">إلى تاريخ</label><input type="date" lang="en-GB" dir="ltr" id="txTo"></div></div><div class="actions"><button class="btn secondary" id="filterTx">تطبيق التصفية</button><button class="btn secondary" id="clearTxFilter">إلغاء التصفية</button></div><div id="txList" class="empty">لا توجد معاملات.</div></div>
