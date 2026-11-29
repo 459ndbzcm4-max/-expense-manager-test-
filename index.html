@@ -76,12 +76,12 @@ const amountToFils=value=>{let v=String(value??'').trim();const arab='٠١٢٣٤
 const money=n=>new Intl.NumberFormat('ar-JO-u-nu-'+activeDigitStyle(),{minimumFractionDigits:3,maximumFractionDigits:3}).format((Number(n)||0)/1000)+' '+String(data.settings?.currencySymbol||'د.أ').replace(/[^\p{L}\p{N}\s.$€£¥₹₩₽-]/gu,'');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const defaultAccounts=()=>[
-{id:'default-income',name:'الإيرادات',level:'parent',type:'income'},
-{id:'default-rent-income',name:'إيرادات الإيجارات',parentId:'default-income',type:'income',level:'leaf'},
-{id:'default-salary-income',name:'إيرادات الرواتب والأجور',parentId:'default-income',type:'income',level:'leaf'},
-{id:'default-sales-income',name:'إيرادات المبيعات',parentId:'default-income',type:'income',level:'leaf'},
-{id:'default-services-income',name:'إيرادات الخدمات',parentId:'default-income',type:'income',level:'leaf'},
-{id:'default-other-income',name:'إيرادات أخرى',parentId:'default-income',type:'income',level:'leaf'},
+{id:'default-income',name:'الدخل',level:'parent',type:'income'},
+{id:'default-rent-income',name:'الإيجارات',parentId:'default-income',type:'income',level:'leaf'},
+{id:'default-salary-income',name:'الرواتب والأجور',parentId:'default-income',type:'income',level:'leaf'},
+{id:'default-sales-income',name:'المبيعات',parentId:'default-income',type:'income',level:'leaf'},
+{id:'default-services-income',name:'الخدمات',parentId:'default-income',type:'income',level:'leaf'},
+{id:'default-other-income',name:'دخل آخر',parentId:'default-income',type:'income',level:'leaf'},
 {id:'default-expense',name:'المصروفات',level:'parent',type:'expense'},
 {id:'default-housing-expense',name:'مصروفات السكن والمرافق',parentId:'default-expense',type:'expense',level:'leaf'},
 {id:'default-food-expense',name:'مصروفات الطعام والبقالة',parentId:'default-expense',type:'expense',level:'leaf'},
@@ -104,6 +104,7 @@ function validateLoadedDataShape(candidate){
 let data=fresh(),dirty=false,filter={from:'',to:''},reportCache={},moneyMigrationPending=false,moneyMigrationUnit=null,dataLoadBlocked=false,dataLoadError='',recoveryImportInProgress=false,moneyMigrationCommitInProgress=false;
 try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&p.version===2){data={...fresh(),...p};if(!Object.prototype.hasOwnProperty.call(p,'accountsInitialized'))data.accountsInitialized=data.accounts.length>0;validateLoadedDataShape(data);moneyMigrationUnit=Object.prototype.hasOwnProperty.call(p,'moneyUnit')?p.moneyUnit:null;if(moneyMigrationUnit===null)data.moneyUnit='JOD';moneyMigrationPending=moneyMigrationUnit!=='fils';}else{dataLoadBlocked=true;dataLoadError='إصدار البيانات المحلية غير معروف؛ أوقفنا فتح التطبيق حتى لا تُستبدل بياناتك.';}}}catch(e){dataLoadBlocked=true;dataLoadError='تعذرت قراءة بنية البيانات المحلية أو التحقق منها. لم نفتح سجلًا جديدًا ولم نكتب فوق البيانات. لا تحذف بيانات الموقع؛ نزّل الملف الأصلي إن أمكن أو استعد نسخة احتياطية. '+String(e&&e.message||e);}
 if(!dataLoadBlocked&&!data.accountsInitialized&&!data.accounts.length){data.accounts=defaultAccounts();data.accountsInitialized=true;}
+if(!dataLoadBlocked){const defaultIncomeNames={'default-income':['الإيرادات','الدخل'],'default-rent-income':['إيرادات الإيجارات','الإيجارات'],'default-salary-income':['إيرادات الرواتب والأجور','الرواتب والأجور'],'default-sales-income':['إيرادات المبيعات','المبيعات'],'default-services-income':['إيرادات الخدمات','الخدمات'],'default-other-income':['إيرادات أخرى','دخل آخر']};data.accounts.forEach(a=>{const names=defaultIncomeNames[a.id];if(names&&names.includes(a.name))a.name=names[names.length-1];});}
 let committedDataSnapshot=JSON.parse(JSON.stringify(data));
 let lastEventTimestamp=0;
 function nextEventTimestamp(){
