@@ -1,5 +1,5 @@
 name: Deploy isolated test app to GitHub Pages
-# Keep the published test site isolated from main. Manual dispatch only.
+# Keep the published test site isolated; deploy automatically after main updates or manually.
 on:
   push:
     branches: [main]
