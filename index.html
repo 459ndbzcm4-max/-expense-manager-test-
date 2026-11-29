@@ -279,7 +279,8 @@ function validateTransactionReferences(t,source=data){
  if(t.type==='income'||t.type==='expense'){
   const account=source.accounts.find(a=>a&&a.id===t.accountId),actual=accountTypeOf(account);
   if(!account)errors.push('الحساب المرتبط بالمعاملة غير موجود: '+(t.id||'غير معروف'));
-  else if(!actual||actual!==t.type)errors.push('نوع الحساب غير مصنف أو لا يطابق نوع المعاملة: '+(t.id||'غير معروف'));
+  else if(!actual||actual!==t.type)errors.push('نوع الحساب غير مصنف أو لا يطابق طبيعة المعاملة: '+(t.id||'غير معروف'));
+  if(t.postingSide!==undefined&&!['debit','credit'].includes(t.postingSide))errors.push('طرف قيد غير صالح: '+(t.id||'غير معروف'));
  }
  if(t.type==='debt_out'||t.type==='debt_in'){
   const d=source.debts.find(x=>x&&x.id===t.debtId),expected=t.type==='debt_out'?'receivable':'payable';
@@ -921,7 +922,7 @@ function reportRangeValid(){const from=$('reportFrom').value,to=$('reportTo').va
  const by=new Map();
  rows.forEach(t=>{
   const id=String(t.accountId||'');if(!by.has(id))by.set(id,{id,name:accountLabel(id),income:0,expense:0,unclassified:false,mismatch:false});
-  const item=by.get(id);if(t.type==='income'||t.type==='expense')item[t.type]+=Number(t.amount)||0;
+  const item=by.get(id),amount=Number(t.amount)||0,side=transactionPostingSide(t);if(t.type==='income')item.income+=(side==='credit'?1:-1)*amount;else if(t.type==='expense')item.expense+=(side==='debit'?1:-1)*amount;
   const at=accountTypeOf(accounts.find(a=>a.id===t.accountId));if(!at)item.unclassified=true;else if(at!==t.type)item.mismatch=true;
  });
  return [...by.values()];
