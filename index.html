@@ -86,7 +86,7 @@ const defaultAccounts=()=>[
 {id:'default-housing-expense',name:'مصروفات السكن والمرافق',parentId:'default-expense',type:'expense',level:'leaf'},
 {id:'default-food-expense',name:'مصروفات الطعام والبقالة',parentId:'default-expense',type:'expense',level:'leaf'},
 {id:'default-transport-expense',name:'مصروفات النقل والمركبات',parentId:'default-expense',type:'expense',level:'leaf'},
-{id:'default-debt-expense',name:'سداد الديون والالتزامات',parentId:'default-expense',type:'expense',level:'leaf'},
+
 {id:'default-health-expense',name:'مصروفات الصحة والعناية الشخصية',parentId:'default-expense',type:'expense',level:'leaf'},
 {id:'default-communications-expense',name:'مصروفات الاتصالات والإنترنت',parentId:'default-expense',type:'expense',level:'leaf'},
 {id:'default-education-expense',name:'مصروفات التعليم',parentId:'default-expense',type:'expense',level:'leaf'},
@@ -94,7 +94,7 @@ const defaultAccounts=()=>[
 {id:'default-taxes-expense',name:'الرسوم والضرائب',parentId:'default-expense',type:'expense',level:'leaf'},
 {id:'default-other-expense',name:'مصروفات أخرى',parentId:'default-expense',type:'expense',level:'leaf'}
 ];
-const fresh=()=>({version:2,moneyUnit:'fils',settings:{digitStyle:'arab',currencyCode:'JOD',currencySymbol:'د.أ'},wallets:[],accounts:defaultAccounts(),transactions:[],transfers:[],debts:[],payments:[],journalEntries:[],journalValidation:null,audit:[]});
+const fresh=()=>({version:2,moneyUnit:'fils',accountsInitialized:true,settings:{digitStyle:'arab',currencyCode:'JOD',currencySymbol:'د.أ'},wallets:[],accounts:defaultAccounts(),transactions:[],transfers:[],debts:[],payments:[],journalEntries:[],journalValidation:null,audit:[]});
 function validRecordId(value){return typeof value==='string'&&value.length>0&&value.trim()===value;}
 function validateLoadedDataShape(candidate){
  const collections=['wallets','accounts','transactions','transfers','debts','payments','journalEntries','audit'];
@@ -103,6 +103,7 @@ function validateLoadedDataShape(candidate){
 }
 let data=fresh(),dirty=false,filter={from:'',to:''},reportCache={},moneyMigrationPending=false,moneyMigrationUnit=null,dataLoadBlocked=false,dataLoadError='',recoveryImportInProgress=false,moneyMigrationCommitInProgress=false;
 try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&p.version===2){data={...fresh(),...p};validateLoadedDataShape(data);moneyMigrationUnit=Object.prototype.hasOwnProperty.call(p,'moneyUnit')?p.moneyUnit:null;if(moneyMigrationUnit===null)data.moneyUnit='JOD';moneyMigrationPending=moneyMigrationUnit!=='fils';}else{dataLoadBlocked=true;dataLoadError='إصدار البيانات المحلية غير معروف؛ أوقفنا فتح التطبيق حتى لا تُستبدل بياناتك.';}}}catch(e){dataLoadBlocked=true;dataLoadError='تعذرت قراءة بنية البيانات المحلية أو التحقق منها. لم نفتح سجلًا جديدًا ولم نكتب فوق البيانات. لا تحذف بيانات الموقع؛ نزّل الملف الأصلي إن أمكن أو استعد نسخة احتياطية. '+String(e&&e.message||e);}
+if(!dataLoadBlocked&&!data.accountsInitialized&&!data.accounts.length){data.accounts=defaultAccounts();data.accountsInitialized=true;}
 let committedDataSnapshot=JSON.parse(JSON.stringify(data));
 let lastEventTimestamp=0;
 function nextEventTimestamp(){
@@ -884,7 +885,7 @@ function renderDebts(){
  $('debtList').innerHTML=groups.length?groups.map(g=>{const gpays=data.payments.filter(p=>p.groupKey===g.key);return '<div class="item"><div class="itemtop"><div><strong>'+esc(g.person)+'</strong> <span class="tag">'+(g.type==='receivable'?'مدين: لنا':'دائن: علينا')+'</span><div class="muted">'+(g.phone?'<a href="tel:'+esc(g.phone)+'">'+esc(g.phone)+'</a> · ':'')+'عدد القيود: '+g.debts.length+'</div><div class="muted">إجمالي القيود المثبتة '+money(g.amount)+' · إجمالي التسديدات '+money(g.paid)+' · رصيد الذمة الحالي <strong>'+money(g.remaining)+'</strong></div></div><div class="amount '+(g.remaining>0?'expense':'income')+'">'+money(g.remaining)+'</div></div><div class="muted">الرصيد نتيجة القيود المثبتة وقيود القبض/السداد المرتبطة بالذمة؛ لا تُعامل كل عملية تسديد كتسديد مستقل لقيد بعينه.</div><details><summary>تفاصيل القيود ('+g.debts.length+')</summary>'+g.debts.map(d=>'<div class="item"><strong>'+(d.entryKind==='opening_balance'?'إثبات دين سابق ':'قيد ')+esc(dateDisplay(d.date))+' — مبلغ مثبت '+money(d.amount)+'</strong><div class="muted">'+esc(itemTime(d))+' · '+(d.entryKind==='opening_balance'?'رصيد سابق — دون حركة محفظة · ':'حركة دين مسجلة · ')+'الاستحقاق '+esc(d.due?dateDisplay(d.due):'غير محدد')+(d.notes?' · '+esc(d.notes):'')+'</div>'+debtInstallmentPlanHtml(d,g)+'<div class="actions no-print"><span class="tag">قيد مالي محفوظ</span></div></div>').join('')+'</details><details '+(gpays.length?'open':'')+'><summary>سجل قيود القبض والسداد ('+gpays.length+')</summary>'+(gpays.length?gpays.map(p=>'<div class="muted">'+esc(dateDisplay(p.date))+' · '+esc(itemTime(p))+' — '+money(p.amount)+' · '+(isFinancialActive(p)?'مسجلة':'ملغاة — محفوظة في السجل')+(p.note?' · '+esc(p.note):'')+'</div>').join(''):'<div class="muted">لا توجد قيود قبض أو سداد مسجلة على رصيد الذمة.</div>')+'</details></div>';}).join(''):'<div class="empty">لا توجد ذمم مطابقة.</div>';
  const dueGroups=groupDebts(data.debts).filter(g=>g.remaining>0&&g.debts.some(d=>d.due));
  $('dueList').innerHTML=dueGroups.length?dueGroups.map(g=>{const due=g.debts.filter(d=>d.due).sort((a,b)=>String(a.due).localeCompare(String(b.due)));const first=due[0];return '<div class="item"><strong>'+esc(g.person)+'</strong> — '+money(g.remaining)+'<div class="muted">'+(first.due<today()?'لديه استحقاق متأخر منذ: ':'أقرب استحقاق: ')+esc(dateDisplay(first.due))+(g.phone?' · <a href="tel:'+esc(g.phone)+'">اتصال</a>':'')+'</div></div>';}).join(''):'<div class="empty">لا توجد ذمم مستحقة مسجلة.</div>';
-}function getIncomeReport(from,to,walletId,accountId){const rows=data.transactions.filter(t=>isFinancialActiveAt(t,to)&&(!from||t.date>=from)&&(!to||t.date<=to)&&(!walletId||t.walletId===walletId)&&(!accountId||t.accountId===accountId)&&(t.type==='income'||t.type==='expense'));const income=rows.filter(t=>t.type==='income').reduce((s,t)=>s+Number(t.amount||0),0),expense=rows.filter(t=>t.type==='expense').reduce((s,t)=>s+Number(t.amount||0),0);return {rows,income,expense,net:income-expense};}
+}function getIncomeReport(from,to,walletId,accountId){const selected=accountId?accountDescendantIds(accountId):null;const rows=data.transactions.filter(t=>isFinancialActiveAt(t,to)&&(!from||t.date>=from)&&(!to||t.date<=to)&&(!walletId||t.walletId===walletId)&&(!accountId||selected.has(t.accountId))&&(t.type==='income'||t.type==='expense'));const income=rows.filter(t=>t.type==='income').reduce((s,t)=>s+Number(t.amount||0),0),expense=rows.filter(t=>t.type==='expense').reduce((s,t)=>s+Number(t.amount||0),0);return {rows,income,expense,net:income-expense};}
 function getWalletMovementReport(from,to,walletId){
   const end=to||'9999-12-31';
   return data.wallets.filter(w=>!walletId||w.id===walletId).map(w=>{
