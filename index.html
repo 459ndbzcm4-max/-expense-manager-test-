@@ -831,7 +831,8 @@ function eligibleAccountsForType(accounts,type){return accounts.filter(a=>a.leve
 function accountChildren(id){return data.accounts.filter(a=>a.parentId===id);}
 function accountHasChildren(id){return accountChildren(id).length>0;}
 function accountDescendantIds(id){const ids=new Set([id]);let changed=true;while(changed){changed=false;data.accounts.forEach(a=>{if(a.parentId&&ids.has(a.parentId)&&!ids.has(a.id)){ids.add(a.id);changed=true;}});}return ids;}
-function accountFullLabel(account){const names=[account.name];let parentId=account.parentId,guard=new Set([account.id]);while(parentId&&!guard.has(parentId)){guard.add(parentId);const parent=data.accounts.find(a=>a.id===parentId);if(!parent)break;names.unshift(parent.name);parentId=parent.parentId;}return names.join(' › ');}\nfunction accountsForType(type){return eligibleAccountsForType(data.accounts,type).map(a=>({value:a.id,label:accountFullLabel(a)+' — '+accountTypeLabel(accountTypeOf(a))}));}
+function accountFullLabel(account){const names=[account.name];let parentId=account.parentId,guard=new Set([account.id]);while(parentId&&!guard.has(parentId)){guard.add(parentId);const parent=data.accounts.find(a=>a.id===parentId);if(!parent)break;names.unshift(parent.name);parentId=parent.parentId;}return names.join(' › ');}
+function accountsForType(type){return eligibleAccountsForType(data.accounts,type).map(a=>({value:a.id,label:accountFullLabel(a)+' — '+accountTypeLabel(accountTypeOf(a))}));}
 function debtGroupKey(d){return String(d.type||'')+'|'+String(d.person||'').trim().toLocaleLowerCase();}
 function groupSettlementPaid(key){return data.payments.filter(p=>isFinancialActive(p)&&p.groupKey===key).reduce((s,p)=>s+(Number(p.amount)||0),0);}
 function groupDebts(items){
