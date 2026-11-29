@@ -281,7 +281,7 @@ function validateTransactionReferences(t,source=data){
  if(!['income','expense','debt_out','debt_in','debt_collection','debt_repayment'].includes(t.type))errors.push('نوع المعاملة غير مدعوم: '+(t.id||'غير معروف'));
  if(!source.wallets.some(w=>w&&w.id===t.walletId))errors.push('المحفظة المرتبطة بالمعاملة غير موجودة: '+(t.id||'غير معروف'));
  if(t.type==='income'||t.type==='expense'){
-  const account=source.accounts.find(a=>a&&a.id===t.accountId),actual=accountTypeOf(account);
+  const account=source.accounts.find(a=>a&&a.id===t.accountId),actual=accountTypeOf(account,source.accounts);
   if(!account)errors.push('الحساب المرتبط بالمعاملة غير موجود: '+(t.id||'غير معروف'));
   else if(!actual||actual!==t.type)errors.push('نوع الحساب غير مصنف أو لا يطابق طبيعة المعاملة: '+(t.id||'غير معروف'));
   if(t.postingSide!==undefined&&!['debit','credit'].includes(t.postingSide))errors.push('طرف قيد غير صالح: '+(t.id||'غير معروف'));
