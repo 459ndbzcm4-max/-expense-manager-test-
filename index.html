@@ -157,11 +157,11 @@ header p{font-size:12px;line-height:1.45}
  .wrap{padding-bottom:calc(230px + env(safe-area-inset-bottom))!important}
  body{padding-bottom:calc(20px + env(safe-area-inset-bottom))!important}
 }
-/* Consolidated mobile spacing: avoid stacked legacy overrides and excess tail space. */
+/* Fine tune iPhone Safari: place the dock lower and keep the last card scroll-clear. */
 @media(max-width:699px){
- body{padding-bottom:16px!important}
- .wrap{padding-bottom:150px!important}
- .bottom-nav{bottom:calc(38px + env(safe-area-inset-bottom))!important}
+ body{padding-bottom:10px!important}
+ .wrap{padding-bottom:170px!important}
+ .bottom-nav{bottom:10px!important}
 }
 </style></head>
 <body>
