@@ -157,13 +157,17 @@ $('restoreBtn').addEventListener('click',async()=>{
   await migrateLegacyRecovery();
   await saveRecoverySnapshot({id:'latest',raw:currentRaw===null?'':currentRaw,hadOriginal:currentRaw!==null,stamp:new Date().toISOString()});
   $('rollbackStatus').textContent='حُفظت نقطة الرجوع في مخزن الاستعادة المستقل قبل الانتقال.';
+  // Keep the exact selected, already-checked JSON in the same-origin recovery DB.
+  // The native importer will consume it after the app opens, avoiding another iOS file-picker handoff.
+  const checkedRaw=await readFile(selectedFile);
+  await saveRecoverySnapshot({id:'pendingImport',raw:checkedRaw,hadOriginal:true,fileName:String(selectedFile.name||'expense-manager-backup.json'),stamp:new Date().toISOString()});
  }catch(snapshotError){
   $('restoreBtn').disabled=false;
   setStatus('تعذر حفظ نقطة الرجوع المستقلة: '+String(snapshotError&&snapshotError.message||snapshotError)+'؛ لم نفتح الاستيراد ولم تتغير البيانات.','err');
   return;
  }
- setStatus('تم فحص النسخة وحفظ نقطة الرجوع. جارٍ فتح مستورد التطبيق الأصلي؛ لم يبدأ الاستبدال بعد.','ok');
- window.location.href='./index.html?openBackup=1&restoreSource=checked';
+ setStatus('تم فحص النسخة وحفظ نقطة الرجوع والملف المفحوص في المخزن المحلي. جارٍ فتح مستورد التطبيق الأصلي؛ لم يبدأ الاستبدال بعد.','ok');
+ window.location.href='./index.html?openBackup=1&restoreSource=checked&queued=1';
 });
 $('rollbackBtn').addEventListener('click',async()=>{
  $('rollbackBtn').disabled=true;
