@@ -1957,39 +1957,64 @@ if(!showMoneyMigrationGate()){}else renderAll();
  }
 })();
 </script><script>
-/* Independent backup-import control: exposes click/read status even if app handlers fail. */
+/* Independent backup import and recovery path; does not rely on the main app initializer. */
 (function(){
- const status=document.getElementById('backupStatus');
- const input=document.getElementById('importFile');
- const button=document.getElementById('runSelectedBackup');
+ 'use strict';
+ const KEY='expenseManagerAdvanced.TEST.v1';
+ const status=document.getElementById('backupStatus'),input=document.getElementById('importFile'),button=document.getElementById('runSelectedBackup'),preview=document.getElementById('backupPreview');
  if(!status||!input||!button)return;
- const idleLabel='فحص الملف المختار';
- button.onclick=function(){
-  const file=input.files&&input.files[0];
-  if(!file){status.textContent='اختر ملف JSON أولًا.';button.textContent='اختر ملفًا أولًا';return;}
-  button.disabled=true;button.textContent='جارٍ فحص النسخة…';
-  status.textContent='بدأ فحص «'+String(file.name||'JSON')+'»؛ اقرأ النتيجة هنا قبل الموافقة على الاستعادة.';
-  if(typeof window.__expenseManagerBackupImport!=='function'){
-   button.disabled=false;button.textContent='تعذر بدء الفحص';
-   status.textContent='تعذر تشغيل فحص الاستعادة داخل التطبيق. لم تتغير البيانات. افتح أداة الاستعادة المستقلة أدناه؛ اختر الملف فيها ثم افحصه.';
-   const link=document.createElement('a');link.href='./restore.html';link.textContent='فتح أداة الاستعادة المستقلة';link.style.display='inline-block';link.style.marginTop='10px';link.style.padding='10px 14px';link.style.borderRadius='10px';link.style.background='#e5eef8';link.style.color='#173f5b';link.style.fontWeight='700';status.appendChild(document.createElement('br'));status.appendChild(link);
-   return;
-  }
+ const idle='فحص الملف المختار';
+ const say=(m)=>{status.textContent=m;};
+ const read=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(new Error('تعذرت قراءة الملف من الجهاز.'));r.onabort=()=>reject(new Error('أُلغيت قراءة الملف.'));r.readAsText(file,'UTF-8');});
+ const hash=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))).map(x=>x.toString(16).padStart(2,'0')).join('');
+ async function saveRecovery(raw,hadOriginal){
+  const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('expenseManagerAdvancedRecovery',1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('snapshots'))d.createObjectStore('snapshots',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('تعذر فتح مخزن نقطة الرجوع.'));});
   try{
-   const result=window.__expenseManagerBackupImport(file,input);
-   Promise.resolve(result).finally(()=>{button.disabled=false;button.textContent=idleLabel;});
-  }catch(err){
-   button.disabled=false;button.textContent='فشل بدء الفحص';
-   status.textContent='تعذر بدء الفحص: '+String(err&&err.message||err);
-  }
+   const record={id:'latest',raw:raw||'',hadOriginal:!!hadOriginal,stamp:new Date().toISOString()};
+   await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('تعذر حفظ نقطة الرجوع.'));tx.onabort=()=>reject(tx.error||new Error('أُلغيت كتابة نقطة الرجوع.'));});
+   const verified=await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readonly'),req=tx.objectStore('snapshots').get('latest');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+   if(!verified||verified.raw!==record.raw||verified.hadOriginal!==record.hadOriginal)throw new Error('لم تنجح مطابقة نقطة الرجوع بعد حفظها.');
+  }finally{db.close();}
+ }
+ function validate(p){
+  if(!p||p.version!==2||p.moneyUnit!=='fils'||!p.settings||typeof p.settings!=='object')throw new Error('بنية النسخة أو وحدة المبالغ غير مطابقة؛ لم تُغيّر البيانات.');
+  const groups=['wallets','accounts','transactions','transfers','debts','payments','journalEntries','audit'];
+  for(const name of groups){if(!Array.isArray(p[name]))throw new Error('مجموعة ناقصة: '+name);}
+  const amount=(n,where)=>{if(typeof n!=='number'||!Number.isSafeInteger(n)||n<0)throw new Error('مبلغ غير صحيح في '+where);};
+  p.wallets.forEach(x=>amount(x.opening||0,'رصيد المحفظة'));
+  for(const name of ['transactions','transfers','debts','payments'])p[name].forEach(x=>amount(x.amount,'سجلات '+name));
+  p.journalEntries.forEach(e=>{if(!Array.isArray(e.lines)||!e.lines.length)throw new Error('قيد بلا سطور: '+e.id);let d=0,c=0;e.lines.forEach(l=>{amount(l.debitMinor,'مدين');amount(l.creditMinor,'دائن');d+=l.debitMinor;c+=l.creditMinor;});if(!Number.isSafeInteger(d)||!Number.isSafeInteger(c)||d!==c)throw new Error('قيد غير متوازن: '+e.id);});
+  return groups.reduce((o,k)=>(o[k]=p[k].length,o),{});
+ }
+ button.onclick=async function(){
+  const file=input.files&&input.files[0];if(!file){say('اختر ملف JSON أولًا.');return;}
+  button.disabled=true;button.textContent='جارٍ الفحص…';preview.textContent='';
+  try{
+   if(file.size>20*1024*1024)throw new Error('حجم الملف أكبر من 20 ميغابايت.');
+   const raw=await read(file);let wrapper;try{wrapper=JSON.parse(raw);}catch(e){throw new Error('الملف ليس JSON صالحًا.');}
+   if(!wrapper||wrapper.format!=='expense-manager-advanced-backup'||wrapper.schemaVersion!==1)throw new Error('صيغة النسخة الاحتياطية غير معروفة.');
+   if(wrapper.encrypted===true)throw new Error('هذه نسخة مشفرة؛ استخدم أداة الاستعادة التي تدعم كلمة المرور.');
+   if(!wrapper.payload)throw new Error('محتوى النسخة غير موجود.');
+   if(await hash(JSON.stringify(wrapper.payload))!==wrapper.checksum)throw new Error('فشل فحص checksum؛ الملف قد يكون غير مكتمل أو تغير.');
+   const counts=validate(wrapper.payload);
+   preview.textContent='اجتاز الملف الفحص. '+Object.entries(counts).map(([k,v])=>k+': '+v).join(' · ');
+   say('الملف سليم مبدئيًا. لم تتغير بيانات الجهاز. جارٍ طلب موافقتك على الاستعادة…');
+   if(!confirm('تم فحص النسخة الاحتياطية. سيتم حفظ نسخة رجوع مستقلة من بيانات الجهاز الحالية ثم استبدال بيانات نسخة الاختبار فقط. لن يتم تحويل المبالغ. هل توافق؟')){say('تم إلغاء الاستعادة؛ لم تتغير البيانات.');return;}
+   const previous=localStorage.getItem(KEY);
+   await saveRecovery(previous,previous!==null);
+   const next=JSON.stringify(wrapper.payload);
+   try{
+    localStorage.setItem(KEY,next);
+    if(localStorage.getItem(KEY)!==next)throw new Error('تعذر التحقق من البيانات المكتوبة.');
+   }catch(writeError){
+    try{if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);}catch(rollbackError){}
+    throw writeError;
+   }
+   say('تمت كتابة البيانات والتحقق منها، وحُفظت نقطة رجوع مستقلة. سيُعاد تحميل التطبيق لقراءة السجلات.');
+   button.textContent='تمت الاستعادة';setTimeout(()=>location.reload(),700);
+  }catch(err){say('لم تتم الاستعادة: '+String(err&&err.message||err)+'. لم يتم اعتماد الملف.');}
+  finally{button.disabled=false;if(button.textContent!=='تمت الاستعادة')button.textContent=idle;}
  };
- input.addEventListener('change',function(){
-  const file=input.files&&input.files[0];
-  status.textContent=file?'تم اختيار «'+String(file.name||'JSON')+'». اضغط الزر الأزرق لبدء الفحص.':'لم يتم اختيار ملف.';
- });
- window.addEventListener('error',function(e){
-  button.disabled=false;button.textContent='حدث خطأ أثناء الفحص';
-  status.textContent='خطأ JavaScript: '+String(e.message||'غير معروف')+' — لم يتم اعتماد أي استيراد.';
- });
-})();;
-</script></body></html>
+ input.addEventListener('change',()=>{const f=input.files&&input.files[0];say(f?'تم اختيار «'+f.name+'». اضغط فحص الملف المختار.':'لم يتم اختيار ملف.');preview.textContent='';button.disabled=!f;});
+ window.addEventListener('error',e=>say('خطأ أثناء الفحص: '+String(e.message||'غير معروف')+'. لم يتم اعتماد الاستعادة.'));
+})();</script></body></html>
