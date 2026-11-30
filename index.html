@@ -157,6 +157,12 @@ header p{font-size:12px;line-height:1.45}
  .wrap{padding-bottom:calc(230px + env(safe-area-inset-bottom))!important}
  body{padding-bottom:calc(20px + env(safe-area-inset-bottom))!important}
 }
+/* Consolidated mobile spacing: avoid stacked legacy overrides and excess tail space. */
+@media(max-width:699px){
+ body{padding-bottom:16px!important}
+ .wrap{padding-bottom:150px!important}
+ .bottom-nav{bottom:calc(38px + env(safe-area-inset-bottom))!important}
+}
 </style></head>
 <body>
 <header><h1>مدير المصاريف — نسخة الاختبار</h1><p>نسخة اختبار مستقلة — لا تستخدمها لتسجيل مصاريفك الحقيقية — آخر تحديث: __DEPLOY_TIMESTAMP__</p></header>
