@@ -146,76 +146,12 @@ async function migrateLegacyRecovery(){
 }
 
 $('restoreBtn').addEventListener('click',async()=>{
- if(!candidate){setStatus('افحص الملف أولًا.','err');return;}
- const file=($('backupFile').files&&$('backupFile').files[0])||selectedFile;
- if(!file){setStatus('اختر ملف النسخة من جديد.','err');return;}
- const raw=localStorage.getItem(KEY);
- if(!confirm('سيتم حفظ نسخة مستقلة من بيانات الجهاز الحالية، ثم تمرير ملفك إلى مسار الاستعادة الأصلي داخل التطبيق وفحوصاته. هل توافق؟'))return;
- $('restoreBtn').disabled=true;$('checkBtn').disabled=true;
- let frame=null;
- try{
-  const record={id:'latest',raw:raw===null?'':raw,hadOriginal:raw!==null,stamp:new Date().toISOString()};
-  await migrateLegacyRecovery();
-  await saveRecoverySnapshot(record);
-  $('rollbackStatus').textContent='حُفظت نقطة الرجوع في IndexedDB وتم التحقق منها قبل الاستعادة.';
-  setStatus('نقطة الرجوع محفوظة. جارٍ تشغيل فحوص الاستعادة الأصلية داخل التطبيق…');
-  frame=document.createElement('iframe');
-  frame.title='مسار الاستعادة الأصلي';
-  // Keep the same-origin app frame in the viewport (transparent) because iOS Safari
-  // may defer script execution in a tiny, far-offscreen iframe.
-  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0.02;pointer-events:none;z-index:2147483000;background:transparent';
-  frame.src='./index.html?restoreBridge='+Date.now()+'&restoreFix=837c015';
-  let frameLoadError='';
-  try{frame.contentWindow.addEventListener('error',event=>{frameLoadError=String(event.message||'script error');});}catch(errorHook){}
-  await new Promise((resolve,reject)=>{
-   let settled=false,loaded=false;
-   const started=Date.now();
-   const finishError=message=>{if(!settled){settled=true;reject(new Error(message));}};
-   const timer=setTimeout(()=>finishError('انتهت مهلة تهيئة التطبيق. '+(frameLoadError?'خطأ JavaScript: '+frameLoadError:'لم تظهر دالة الاستيراد الأصلية.')),25000);
-   frame.onload=()=>{loaded=true;};
-   frame.onerror=()=>finishError('تعذر تحميل صفحة التطبيق داخل صفحة الاستعادة.');
-   document.body.appendChild(frame);
-   const poll=()=>{
-    if(settled)return;
-    try{
-     const w=frame.contentWindow,doc=frame.contentDocument;
-     if(w&&typeof w.__expenseManagerBackupImport==='function'&&doc&&doc.readyState==='complete'){
-      settled=true;clearTimeout(timer);resolve();return;
-     }
-     if(loaded&&Date.now()-started>12000){
-      const title=doc&&doc.title?doc.title:'عنوان غير متاح';
-      const scriptCount=doc?doc.scripts.length:0;
-      const ready=doc?doc.readyState:'غير متاح';
-      finishError('حُمّلت الصفحة لكن لم تتهيأ دالة الاستيراد. الحالة: '+ready+'؛ العنوان: '+title+'؛ scripts: '+scriptCount+(frameLoadError?'؛ خطأ: '+frameLoadError:''));
-      return;
-     }
-    }catch(readError){finishError('تعذر فحص صفحة التطبيق بعد التحميل: '+String(readError&&readError.message||readError));return;}
-    setTimeout(poll,250);
-   };
-   poll();
-  });
-  const appWindow=frame.contentWindow;
-  if(!appWindow||typeof appWindow.__expenseManagerBackupImport!=='function')throw new Error('لم يتوفر مستورد النسخ الاحتياطية الأصلي. لم نبدأ الاستبدال.');
-  await appWindow.__expenseManagerBackupImport(file,null);
-  const status=frame.contentDocument&&frame.contentDocument.getElementById('backupStatus');
-  const statusText=status?status.textContent:'';
-  if(statusText.startsWith('لم تُستعد')||statusText.startsWith('تعذر'))throw new Error(statusText||'رفض التطبيق استعادة الملف.');
-  const stored=localStorage.getItem(KEY);
-  if(!stored)throw new Error('لم تظهر بيانات بعد تشغيل الاستيراد الأصلي.');
-  const check=JSON.parse(stored);
-  const expected={wallets:candidate.wallets.length,accounts:candidate.accounts.length,transactions:candidate.transactions.length,transfers:candidate.transfers.length,debts:candidate.debts.length,payments:candidate.payments.length,audit:candidate.audit.length};
-  for(const [name,count] of Object.entries(expected)){if(!Array.isArray(check[name])||check[name].length!==count)throw new Error('فشل التحقق من مجموعة '+name+' بعد الاستعادة.');}
-  $('rollbackStatus').textContent='نقطة الرجوع محفوظة ومتحقق منها، كما حفظ التطبيق نسخته الاحتياطية الداخلية.';
-  setStatus('نجحت الاستعادة عبر المستورد الأصلي وفحوص التطبيق. جارٍ فتح التطبيق بالسجلات المستعادة…','ok');
-  candidate=null;
-  window.location.replace('./?restoreCompleted='+Date.now());
- }catch(err){
-  try{if(raw===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,raw);}catch(restoreErr){}
-  setStatus('لم تكتمل الاستعادة: '+String(err&&err.message||err)+'. احتفظنا بنقطة الرجوع؛ لم نعلن نجاح الاستعادة.','err');
- }finally{
-  if(frame&&frame.parentNode)frame.parentNode.removeChild(frame);
-  $('restoreBtn').disabled=!candidate;$('checkBtn').disabled=!selectedFile;
- }
+ if(!candidate||!selectedFile){setStatus('اختر الملف وافحصه أولًا؛ لم تتغير البيانات.','err');return;}
+ const counts='المحافظ '+candidate.wallets.length+'، الحسابات '+candidate.accounts.length+'، العمليات '+candidate.transactions.length+'، الذمم '+candidate.debts.length;
+ if(!confirm('تم التحقق من النسخة الاحتياطية ('+counts+').\n\nلتجنب خلل إطار الاستعادة في Safari، سنفتح التطبيق مباشرة في صفحة الاستيراد الأصلية. لن تتغير البيانات الآن. ستحتاج إلى اختيار ملف JSON نفسه داخل التطبيق ثم الضغط على «فحص الملف المختار» وتأكيد الاستعادة. هل تريد المتابعة؟'))return;
+ $('restoreBtn').disabled=true;
+ setStatus('تم فحص النسخة وحفظ نقطة الرجوع. جارٍ فتح مستورد التطبيق الأصلي؛ لم يبدأ الاستبدال بعد.','ok');
+ window.location.href='./index.html?openBackup=1&restoreSource=checked';
 });
 $('rollbackBtn').addEventListener('click',async()=>{
  $('rollbackBtn').disabled=true;
