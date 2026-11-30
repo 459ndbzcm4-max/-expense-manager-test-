@@ -128,40 +128,28 @@ header p{font-size:12px;line-height:1.45}
 @media(min-width:700px){body{padding-bottom:20px}.bottom-nav{position:static;max-width:700px;margin:16px auto 0;border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:none}.wrap{padding-bottom:16px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat:first-child{grid-column:auto}.stat:first-child strong{font-size:22px}}
 @media(max-width:370px){.bottom-nav button{font-size:9px}.nav-glyph{font-size:18px}.stat{padding:11px}.quick-actions button{font-size:13px}}
 
-/* iPhone in-app Safari: keep app navigation above the browser's bottom controls */
+/* Mobile navigation: keep it in document flow so it never covers transactions.
+   Sticky positioning lets it remain accessible near the viewport bottom without
+   reserving artificial large gaps or overlaying page cards. */
 @media(max-width:699px){
- body{padding-bottom:calc(190px + env(safe-area-inset-bottom))!important}
- .bottom-nav{position:fixed!important;bottom:calc(92px + env(safe-area-inset-bottom))!important;left:8px!important;right:8px!important;width:auto!important;border:1px solid #d7e1eb!important;border-radius:18px!important;padding:7px 4px!important;box-shadow:0 5px 22px #173e5c20!important}
+ body{padding-bottom:8px!important}
+ .wrap{padding-bottom:16px!important}
+ .bottom-nav{
+  position:sticky!important;
+  bottom:0!important;
+  left:auto!important;
+  right:auto!important;
+  width:auto!important;
+  margin:14px 8px 8px!important;
+  z-index:30!important;
+  border:1px solid #d7e1eb!important;
+  border-radius:18px!important;
+  padding:7px 4px calc(7px + env(safe-area-inset-bottom))!important;
+  box-shadow:0 5px 22px #173e5c20!important;
+ }
  .bottom-nav button{min-height:48px!important}
- .wrap{padding-bottom:calc(115px + env(safe-area-inset-bottom))!important}
  .stats .stat:last-child{grid-column:1/-1}
  .stats .stat:last-child strong{text-align:center}
-}
-
-/* Final iOS Safari in-app browser correction: Safari's floating toolbar overlays the viewport. */
-@media(max-width:699px){
- body{padding-bottom:calc(245px + env(safe-area-inset-bottom))!important}
- .bottom-nav{position:fixed!important;bottom:calc(158px + env(safe-area-inset-bottom))!important;left:8px!important;right:8px!important;z-index:999!important}
- .wrap{padding-bottom:calc(165px + env(safe-area-inset-bottom))!important}
-}
-
-/* Correct fixed navigation height: CSS pixels, not screenshot pixels. */
-@media(max-width:699px){
- body{padding-bottom:calc(125px + env(safe-area-inset-bottom))!important}
- .wrap{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
- .bottom-nav{bottom:calc(52px + env(safe-area-inset-bottom))!important;z-index:9999!important}
-}
-
-/* Keep the final home/report content scrollable clear of the fixed mobile nav. */
-@media(max-width:699px){
- .wrap{padding-bottom:calc(230px + env(safe-area-inset-bottom))!important}
- body{padding-bottom:calc(20px + env(safe-area-inset-bottom))!important}
-}
-/* Fine tune iPhone Safari: place the dock lower and keep the last card scroll-clear. */
-@media(max-width:699px){
- body{padding-bottom:10px!important}
- .wrap{padding-bottom:170px!important}
- .bottom-nav{bottom:10px!important}
 }
 </style></head>
 <body>
