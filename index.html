@@ -151,6 +151,12 @@ header p{font-size:12px;line-height:1.45}
  .wrap{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
  .bottom-nav{bottom:calc(52px + env(safe-area-inset-bottom))!important;z-index:9999!important}
 }
+
+/* Keep the final home/report content scrollable clear of the fixed mobile nav. */
+@media(max-width:699px){
+ .wrap{padding-bottom:calc(230px + env(safe-area-inset-bottom))!important}
+ body{padding-bottom:calc(20px + env(safe-area-inset-bottom))!important}
+}
 </style></head>
 <body>
 <header><h1>مدير المصاريف — نسخة الاختبار</h1><p>نسخة اختبار مستقلة — لا تستخدمها لتسجيل مصاريفك الحقيقية — آخر تحديث: __DEPLOY_TIMESTAMP__</p></header>
