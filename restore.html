@@ -162,11 +162,28 @@ $('restoreBtn').addEventListener('click',async()=>{
   frame=document.createElement('iframe');
   frame.title='مسار الاستعادة الأصلي';
   frame.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0';
-  frame.src='./?restoreBridge='+Date.now();
-  document.body.appendChild(frame);
-  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('انتهت مهلة تحميل التطبيق لفحص النسخة.')),30000);frame.onload=()=>{clearTimeout(timer);resolve();};frame.onerror=()=>{clearTimeout(timer);reject(new Error('تعذر تحميل مسار الاستعادة الأصلي.'));};});
+  frame.src='./index.html?restoreBridge='+Date.now()+'&restoreFix=1d968c9';
+  // Register load before append: iOS Safari may fire a cached initial load immediately.
+  await new Promise((resolve,reject)=>{
+   let settled=false;
+   const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error('انتهت مهلة تحميل التطبيق لفحص النسخة.'));}},30000);
+   frame.onload=()=>{
+    if(settled)return;
+    try{
+     const href=frame.contentWindow.location.href;
+     if(!href.includes('restoreBridge='))return;
+     if(frame.contentDocument&&frame.contentDocument.readyState!=='complete')return;
+     settled=true;clearTimeout(timer);resolve();
+    }catch(loadError){settled=true;clearTimeout(timer);reject(new Error('تعذر قراءة صفحة التطبيق داخل صفحة الاستعادة.'));}
+   };
+   frame.onerror=()=>{if(!settled){settled=true;clearTimeout(timer);reject(new Error('تعذر تحميل التطبيق لفحص النسخة.'));}};
+   document.body.appendChild(frame);
+  });
   const appWindow=frame.contentWindow;
-  if(!appWindow||typeof appWindow.__expenseManagerBackupImport!=='function')throw new Error('لم يتوفر مستورد النسخ الاحتياطية الأصلي في التطبيق.');
+  if(!appWindow||typeof appWindow.__expenseManagerBackupImport!=='function'){
+   const page=appWindow&&appWindow.location?appWindow.location.href:'غير متاح';
+   throw new Error('لم يتوفر مستورد النسخ الاحتياطية الأصلي بعد اكتمال تحميل التطبيق ('+page+'). لم نبدأ الاستبدال.');
+  }
   await appWindow.__expenseManagerBackupImport(file,null);
   const status=frame.contentDocument&&frame.contentDocument.getElementById('backupStatus');
   const statusText=status?status.textContent:'';
