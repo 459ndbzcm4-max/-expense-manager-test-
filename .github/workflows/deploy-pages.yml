@@ -1,16 +1,20 @@
-name: Deploy isolated test app to GitHub Pages
-# Keep the published test site isolated; deploy automatically after main updates or manually.
+name: Deploy test app to GitHub Pages
+
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
-  group: pages
+  group: pages-test
   cancel-in-progress: true
+
 jobs:
   deploy:
     environment:
@@ -20,16 +24,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Setup Pages
+
+      - name: Configure and enable GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Stamp deployment date
-        run: sed -i "s/__DEPLOY_TIMESTAMP__/$(date -u +'%Y-%m-%d %H:%M UTC')/g" index.html
-      - name: Upload artifact
+        with:
+          enablement: true
+
+      - name: Upload static test app
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
-      - name: Deploy to GitHub Pages
+          path: |
+            index.html
+            restore.html
+            .nojekyll
+          retention-days: 1
+
+      - name: Deploy test app
         id: deployment
         uses: actions/deploy-pages@v4
