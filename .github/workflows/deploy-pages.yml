@@ -25,6 +25,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Stamp build timestamp
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          stamp = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+          for name in ('index.html', 'restore.html'):
+              p = Path(name)
+              if p.exists():
+                  text = p.read_text(encoding='utf-8')
+                  p.write_text(text.replace('__DEPLOY_TIMESTAMP__', stamp), encoding='utf-8')
+          PY
+
       - name: Configure and enable GitHub Pages
         uses: actions/configure-pages@v5
         with:
