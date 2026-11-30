@@ -127,6 +127,16 @@ header p{font-size:12px;line-height:1.45}
 #txForm .actions .btn[type=submit]{flex:1;min-height:54px;font-size:16px}
 @media(min-width:700px){body{padding-bottom:20px}.bottom-nav{position:static;max-width:700px;margin:16px auto 0;border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:none}.wrap{padding-bottom:16px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat:first-child{grid-column:auto}.stat:first-child strong{font-size:22px}}
 @media(max-width:370px){.bottom-nav button{font-size:9px}.nav-glyph{font-size:18px}.stat{padding:11px}.quick-actions button{font-size:13px}}
+
+/* iPhone in-app Safari: keep app navigation above the browser's bottom controls */
+@media(max-width:699px){
+ body{padding-bottom:calc(190px + env(safe-area-inset-bottom))!important}
+ .bottom-nav{position:fixed!important;bottom:calc(92px + env(safe-area-inset-bottom))!important;left:8px!important;right:8px!important;width:auto!important;border:1px solid #d7e1eb!important;border-radius:18px!important;padding:7px 4px!important;box-shadow:0 5px 22px #173e5c20!important}
+ .bottom-nav button{min-height:48px!important}
+ .wrap{padding-bottom:calc(115px + env(safe-area-inset-bottom))!important}
+ .stats .stat:last-child{grid-column:1/-1}
+ .stats .stat:last-child strong{text-align:center}
+}
 </style></head>
 <body>
 <header><h1>مدير المصاريف — نسخة الاختبار</h1><p>نسخة اختبار مستقلة — لا تستخدمها لتسجيل مصاريفك الحقيقية — آخر تحديث: __DEPLOY_TIMESTAMP__</p></header>
