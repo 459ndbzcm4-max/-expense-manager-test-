@@ -1971,7 +1971,8 @@ if(!showMoneyMigrationGate()){}else renderAll();
   status.textContent='بدأ فحص «'+String(file.name||'JSON')+'»؛ اقرأ النتيجة هنا قبل الموافقة على الاستعادة.';
   if(typeof window.__expenseManagerBackupImport!=='function'){
    button.disabled=false;button.textContent='تعذر بدء الفحص';
-   status.textContent='وصل الضغط إلى الزر، لكن دالة الاستعادة غير متاحة. لم تتغير البيانات.';
+   status.textContent='تعذر تشغيل فحص الاستعادة داخل التطبيق. لم تتغير البيانات. افتح أداة الاستعادة المستقلة أدناه؛ اختر الملف فيها ثم افحصه.';
+   const link=document.createElement('a');link.href='./restore.html';link.textContent='فتح أداة الاستعادة المستقلة';link.style.display='inline-block';link.style.marginTop='10px';link.style.padding='10px 14px';link.style.borderRadius='10px';link.style.background='#e5eef8';link.style.color='#173f5b';link.style.fontWeight='700';status.appendChild(document.createElement('br'));status.appendChild(link);
    return;
   }
   try{
