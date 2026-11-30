@@ -1826,8 +1826,8 @@ async function handleBackupFileSelection(file,input){if(!file){$('backupStatus')
   }
  }
 }catch(err){$('backupStatus').textContent='لم تُستعد البيانات: '+String(err&&err.message||err);alert('تعذر إتمام النسخ الاحتياطي: '+String(err&&err.message||err));}finally{importMode='replace';mergePickerRequested=false;if(input)input.value='';}}
-$('importFile').addEventListener('change',e=>handleBackupFileSelection(e.target.files&&e.target.files[0],e.target));
-$('runSelectedBackup').addEventListener('click',()=>{const input=$('importFile');if(!input.files||!input.files[0]){$('backupStatus').textContent='اختر ملف JSON أولًا، ثم اضغط «فحص الملف المختار».';return;}handleBackupFileSelection(input.files[0],input);});
+window.__expenseManagerBackupImport=handleBackupFileSelection;
+$('importFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];$('backupStatus').textContent=f?'تم اختيار الملف: '+String(f.name||'JSON')+' — اضغط «فحص الملف المختار» لبدء القراءة.':'لم يتم اختيار ملف.';});
 $('mergeJson').addEventListener('click',()=>{importMode='merge';mergePickerRequested=true;$('importFile').click();});$('importFile').addEventListener('click',consumeImportPickerClick);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 if(b.dataset.transferProof){const t=data.transfers.find(x=>x.id===b.dataset.transferProof);if(t){const f=data.wallets.find(w=>w.id===t.from),to=data.wallets.find(w=>w.id===t.to);alert('إثبات تحويل\nرقم المرجع: '+t.ref+'\nالتاريخ: '+dateDisplay(t.date)+' · الوقت: '+itemTime(t)+'\nمن: '+(f?f.name:'محفظة')+'\nإلى: '+(to?to.name:'محفظة')+'\nالمبلغ: '+money(t.amount)+'\nالبيان: '+(t.note||'—'));}}
@@ -1953,5 +1953,31 @@ if(!showMoneyMigrationGate()){}else renderAll();
   });
   sheet.querySelectorAll('[data-more-close]').forEach(button=>button.addEventListener('click',()=>sheet.hidden=true));
  }
+})();
+</script><script>
+/* Independent backup-import control: exposes click/read status even if app handlers fail. */
+(function(){
+ const status=document.getElementById('backupStatus');
+ const input=document.getElementById('importFile');
+ const button=document.getElementById('runSelectedBackup');
+ if(!status||!input||!button)return;
+ button.addEventListener('click',function(){
+  const file=input.files&&input.files[0];
+  if(!file){status.textContent='اختر ملف JSON أولًا.';return;}
+  status.textContent='وصل الضغط إلى زر الفحص. جارٍ بدء قراءة الملف…';
+  if(typeof window.__expenseManagerBackupImport!=='function'){
+   status.textContent='تم الضغط على الزر، لكن وحدة الاستعادة لم تكتمل تهيئتها. أعد تحميل الصفحة؛ لم تتغير البيانات.';
+   return;
+  }
+  try{window.__expenseManagerBackupImport(file,input);}
+  catch(err){status.textContent='تعذر بدء الفحص: '+String(err&&err.message||err);}
+ });
+ input.addEventListener('change',function(){
+  const file=input.files&&input.files[0];
+  if(file)status.textContent='تم التقاط الملف «'+String(file.name||'JSON')+'». اضغط «فحص الملف المختار».';
+ });
+ window.addEventListener('error',function(e){
+  if(status)status.textContent='حدث خطأ JavaScript: '+String(e.message||'خطأ غير محدد')+' — لم يتم استيراد البيانات.';
+ });
 })();
 </script></body></html>
