@@ -131,6 +131,20 @@ async function getRecoverySnapshot(){
   req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error('تعذر قراءة نقطة الرجوع.'));
  });}finally{db.close();}
 }
+async function migrateLegacyRecovery(){
+ const metaRaw=localStorage.getItem(KEY+'.manualRecoveryMeta');
+ if(!metaRaw)return;
+ let meta;try{meta=JSON.parse(metaRaw);}catch(err){throw new Error('تعذر قراءة بيانات نقطة الرجوع القديمة؛ أبقيناها دون حذف.');}
+ if(!meta||typeof meta.key!=='string')throw new Error('بيانات نقطة الرجوع القديمة غير مكتملة؛ لم نحذفها.');
+ const oldRaw=localStorage.getItem(meta.key);
+ if(oldRaw===null)throw new Error('ملف نقطة الرجوع القديمة غير موجود؛ لم نحذف بياناته الوصفية.');
+ const record={id:'legacy-'+String(meta.stamp||Date.now()),raw:oldRaw,hadOriginal:!!meta.hadOriginal,stamp:String(meta.stamp||'legacy')};
+ await saveRecoverySnapshot(record);
+ // Remove the old duplicate only after the IndexedDB copy has been read back and verified.
+ localStorage.removeItem(meta.key);
+ localStorage.removeItem(KEY+'.manualRecoveryMeta');
+}
+
 $('restoreBtn').addEventListener('click',async()=>{
  if(!candidate){setStatus('افحص الملف أولًا.','err');return;}
  const raw=localStorage.getItem(KEY);
@@ -138,6 +152,7 @@ $('restoreBtn').addEventListener('click',async()=>{
  $('restoreBtn').disabled=true;$('checkBtn').disabled=true;
  try{
   const record={id:'latest',raw:raw===null?'':raw,hadOriginal:raw!==null,stamp:new Date().toISOString()};
+  await migrateLegacyRecovery();
   await saveRecoverySnapshot(record);
   const newRaw=JSON.stringify(candidate);
   localStorage.setItem(KEY,newRaw);
