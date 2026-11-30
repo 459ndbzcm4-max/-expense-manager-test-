@@ -1782,7 +1782,7 @@ async function downloadRollbackSnapshot(){
  }
 }
 $('downloadRollback').addEventListener('click',downloadRollbackSnapshot);
-let backupImportInProgress=false;async function handleBackupFileSelection(file,input){window.__backupImportResult={status:'running'};if(backupImportInProgress){$('backupStatus').textContent='الفحص أو الاستعادة قيد التنفيذ بالفعل؛ انتظر النتيجة.';return;}if(!file){$('backupStatus').textContent='لم يتم اختيار ملف؛ لم تتغير البيانات.';return;}backupImportInProgress=true;$('backupStatus').textContent='تم اختيار «'+String(file.name||'ملف JSON')+'»؛ جارٍ فحصه قبل الاستعادة…';$('backupPreview').textContent='';try{
+let backupImportInProgress=false;async function handleBackupFileSelection(file,input,options){window.__backupImportResult={status:'running'};if(backupImportInProgress){$('backupStatus').textContent='الفحص أو الاستعادة قيد التنفيذ بالفعل؛ انتظر النتيجة.';return;}if(!file){$('backupStatus').textContent='لم يتم اختيار ملف؛ لم تتغير البيانات.';return;}backupImportInProgress=true;$('backupStatus').textContent='تم اختيار «'+String(file.name||'ملف JSON')+'»؛ جارٍ فحصه قبل الاستعادة…';$('backupPreview').textContent='';try{
  const candidate=await parseBackupFile(file),summary='الملف صالح مبدئيًا. المحافظ: '+candidate.wallets.length+'، الحسابات: '+candidate.accounts.length+'، العمليات: '+candidate.transactions.length+'، التحويلات: '+candidate.transfers.length+'، الذمم: '+candidate.debts.length+'، التسويات: '+candidate.payments.length+'، سجلات التدقيق: '+candidate.audit.length;
  $('backupPreview').textContent=summary;
  const recoveryMode=dataLoadBlocked;assertImportModeAllowed(importMode,recoveryMode);
@@ -1804,7 +1804,7 @@ let backupImportInProgress=false;async function handleBackupFileSelection(file,i
    throw err;
   }
  }else{
-  if(!confirm(summary+'\\n\\nسيتم إنشاء نقطة رجوع محلية ثم استبدال البيانات. هل تريد المتابعة؟'))return;
+  if(!(options&&options.approvedByRecoveryPage===true)&&!confirm(summary+'\\n\\nسيتم إنشاء نقطة رجوع محلية ثم استبدال البيانات. هل تريد المتابعة؟'))return;
   const priorRaw=localStorage.getItem(KEY),priorData=data,priorDirty=dirty;
   const rollbackKey=ROLLBACK_KEY;
   let importStarted=false;
@@ -2010,7 +2010,7 @@ if(!showMoneyMigrationGate()){}else renderAll();
    if(typeof window.__expenseManagerBackupImport!=='function')throw new Error('مستورد النسخ الأصلي لم يتهيأ.');
    if(status)status.textContent='تم نقل ملف النسخة المفحوص إلى المستورد الأصلي. راجع نافذة التأكيد لإتمام الاستعادة.';
    const file=new File([record.raw],record.fileName||'expense-manager-backup.json',{type:'application/json'});
-   await window.__expenseManagerBackupImport(file,null);
+   await window.__expenseManagerBackupImport(file,null,{approvedByRecoveryPage:record.approved===true});
    if(window.__backupImportResult&&window.__backupImportResult.status==='success'){
     await deleteQueued();
     if(status)status.textContent+=' تم الاستيراد بنجاح وحُذف الملف المؤقت فقط.';
