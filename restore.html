@@ -68,8 +68,9 @@ function validatePayload(p){
  return collections.reduce((out,k)=>(out[k]=p[k].length,out),{});
 }
 $('backupFile').addEventListener('change',()=>{selectedFile=$('backupFile').files&&$('backupFile').files[0]||null;candidate=null;$('checkBtn').disabled=!selectedFile;$('restoreBtn').disabled=true;$('summary').textContent='';setStatus(selectedFile?'تم اختيار '+selectedFile.name+'. اضغط زر الفحص.':'لم يتم اختيار ملف.');});
-$('checkBtn').addEventListener('click',async()=>{
- const file=selectedFile;if(!file){setStatus('اختر ملف JSON أولًا.','err');return;}
+async function runBackupCheck(){
+
+ const file=($('backupFile').files&&$('backupFile').files[0])||selectedFile;selectedFile=file;if(!file){setStatus('اختر ملف JSON أولًا.','err');return;}
  $('checkBtn').disabled=true;$('restoreBtn').disabled=true;setStatus('جارٍ قراءة الملف وفحص سلامته…');
  try{
   if(file.size>20*1024*1024)throw new Error('حجم الملف أكبر من 20 ميغابايت.');
@@ -94,7 +95,12 @@ $('checkBtn').addEventListener('click',async()=>{
   $('restoreBtn').disabled=false;
  }catch(err){candidate=null;setStatus('لم يتم الاستيراد: '+String(err&&err.message||err),'err');}
  finally{$('checkBtn').disabled=!selectedFile;}
-});
+
+}
+$('checkBtn').type='button';$('restoreBtn').type='button';
+$('checkBtn').onclick=runBackupCheck;
+$('checkBtn').addEventListener('touchend',function(ev){if(ev&&ev.cancelable)ev.preventDefault();runBackupCheck();},{passive:false});
+
 $('restoreBtn').addEventListener('click',()=>{
  if(!candidate){setStatus('افحص الملف أولًا.','err');return;}
  const raw=localStorage.getItem(KEY);
