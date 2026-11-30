@@ -1979,4 +1979,16 @@ if(!showMoneyMigrationGate()){}else renderAll();
   catch(err){if(status)status.textContent='لم تتم الاستعادة: '+String(err&&err.message||err);}
   finally{button.disabled=false;}
  };
-})();</script></body></html>
+})();</script><script>
+(function(){
+ if(!new URLSearchParams(location.search).has('openBackup'))return;
+ const open=()=>{
+  const buttons=[...document.querySelectorAll('[data-tab="backup"]')];
+  const target=buttons.find(b=>b.offsetParent!==null)||buttons[0];
+  if(target)target.click();
+  const panel=document.getElementById('backup');
+  if(panel)panel.scrollIntoView({behavior:'auto',block:'start'});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();
+})();
+</script></body></html>
