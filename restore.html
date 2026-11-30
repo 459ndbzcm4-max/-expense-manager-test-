@@ -28,7 +28,7 @@ button:disabled{opacity:.5;cursor:default}
 </section>
 <section class="card">
 <h2>حماية البيانات الحالية</h2>
-<p>قبل الاستبدال، تحفظ الأداة النص الأصلي لمخزن التطبيق في مفتاح رجوع منفصل داخل المتصفح. لا تُرسل البيانات إلى أي خادم. إذا احتجت التراجع، اضغط الزر أدناه لاستعادة الحالة السابقة المحفوظة.</p>
+<p>قبل الاستبدال، تحفظ الأداة النص الأصلي لمخزن التطبيق في مخزن مستقل داخل المتصفح (IndexedDB). لا تُرسل البيانات إلى أي خادم. إذا احتجت التراجع، اضغط الزر أدناه لاستعادة الحالة السابقة المحفوظة.</p>
 <button id="rollbackBtn" class="danger">التراجع عن آخر استعادة وإرجاع بيانات الجهاز السابقة</button>
 <div id="rollbackStatus" class="status">لم يُنفّذ أي استبدال من هذه الصفحة بعد.</div>
 <small>تعمل هذه الصفحة على نطاق نسخة الاختبار نفسه فقط، ولا تمس نسخة الإنتاج.</small>
@@ -101,36 +101,64 @@ $('checkBtn').type='button';$('restoreBtn').type='button';
 $('checkBtn').onclick=runBackupCheck;
 $('checkBtn').addEventListener('touchend',function(ev){if(ev&&ev.cancelable)ev.preventDefault();runBackupCheck();},{passive:false});
 
-$('restoreBtn').addEventListener('click',()=>{
+async function openRecoveryDB(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open('expenseManagerAdvancedRecovery',1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('snapshots'))db.createObjectStore('snapshots',{keyPath:'id'});};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('تعذر فتح مخزن نقطة الرجوع.'));
+ });
+}
+async function saveRecoverySnapshot(record){
+ const db=await openRecoveryDB();
+ try{
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('snapshots','readwrite');
+   tx.objectStore('snapshots').put(record);
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('تعذر حفظ نقطة الرجوع.'));tx.onabort=()=>reject(tx.error||new Error('أُلغيت عملية حفظ نقطة الرجوع.'));
+  });
+  const verified=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('snapshots','readonly'),req=tx.objectStore('snapshots').get(record.id);
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
+  if(!verified||verified.raw!==record.raw||verified.hadOriginal!==record.hadOriginal)throw new Error('لم ينجح التحقق من نسخة الرجوع المحفوظة.');
+ }finally{db.close();}
+}
+async function getRecoverySnapshot(){
+ const db=await openRecoveryDB();
+ try{return await new Promise((resolve,reject)=>{
+  const tx=db.transaction('snapshots','readonly'),req=tx.objectStore('snapshots').get('latest');
+  req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error('تعذر قراءة نقطة الرجوع.'));
+ });}finally{db.close();}
+}
+$('restoreBtn').addEventListener('click',async()=>{
  if(!candidate){setStatus('افحص الملف أولًا.','err');return;}
  const raw=localStorage.getItem(KEY);
- if(!confirm('سيتم حفظ نسخة رجوع مستقلة ثم استبدال بيانات نسخة الاختبار بالنسخة المفحوصة. هل توافق؟'))return;
- const stamp=new Date().toISOString().replace(/[:.]/g,'-');
- const backupKey=KEY+'.manualRecovery.'+stamp;
- const meta={key:backupKey,hadOriginal:raw!==null,stamp:stamp};
+ if(!confirm('سيتم حفظ نقطة رجوع مستقلة في مخزن المتصفح ثم استبدال بيانات نسخة الاختبار. هل توافق؟'))return;
+ $('restoreBtn').disabled=true;$('checkBtn').disabled=true;
  try{
-  localStorage.setItem(backupKey,raw===null?'':raw);
-  if(localStorage.getItem(backupKey)!==(raw===null?'':raw))throw new Error('لم يتم التحقق من حفظ نسخة الرجوع.');
-  localStorage.setItem(META,JSON.stringify(meta));
+  const record={id:'latest',raw:raw===null?'':raw,hadOriginal:raw!==null,stamp:new Date().toISOString()};
+  await saveRecoverySnapshot(record);
   const newRaw=JSON.stringify(candidate);
   localStorage.setItem(KEY,newRaw);
   if(localStorage.getItem(KEY)!==newRaw)throw new Error('تعذر التحقق من كتابة البيانات المستعادة.');
-  $('rollbackStatus').textContent='حُفظت نسخة الرجوع في المتصفح تحت مفتاح مستقل. يمكنك التراجع من هذه الصفحة.';
-  setStatus('تمت كتابة البيانات المفحوصة في مخزن نسخة الاختبار. افتح التطبيق الآن للتحقق من عرضها.','ok');
-  $('restoreBtn').disabled=true;
+  $('rollbackStatus').textContent='تم حفظ نقطة الرجوع في مخزن مستقل (IndexedDB) والتحقق منها. يمكن التراجع من هذه الصفحة.';
+  setStatus('اكتملت كتابة البيانات المستعادة والتحقق منها. اضغط «العودة إلى التطبيق» ثم تحقق من السجلات.','ok');
+  candidate=null;
  }catch(err){
   try{if(raw===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,raw);}catch(restoreErr){}
-  setStatus('تعذر إكمال الاستعادة، وأُعيدت البيانات السابقة قدر الإمكان: '+String(err&&err.message||err),'err');
- }
+  setStatus('لم تكتمل الاستعادة: '+String(err&&err.message||err)+'. لم نعلن نجاح الاستعادة؛ حاولنا إعادة البيانات السابقة.','err');
+ }finally{$('restoreBtn').disabled=!candidate;$('checkBtn').disabled=!selectedFile;}
 });
-$('rollbackBtn').addEventListener('click',()=>{
+$('rollbackBtn').addEventListener('click',async()=>{
+ $('rollbackBtn').disabled=true;
  try{
-  const metaRaw=localStorage.getItem(META);if(!metaRaw)throw new Error('لا توجد نقطة رجوع أنشأتها أداة الاستعادة.');
-  const meta=JSON.parse(metaRaw),raw=localStorage.getItem(meta.key);if(raw===null)throw new Error('ملف الرجوع غير موجود.');
-  if(meta.hadOriginal)localStorage.setItem(KEY,raw);else localStorage.removeItem(KEY);
-  if(meta.hadOriginal&&localStorage.getItem(KEY)!==raw)throw new Error('تعذر التحقق من استعادة البيانات السابقة.');
-  $('rollbackStatus').textContent='تمت استعادة بيانات الجهاز السابقة. افتح التطبيق أو حدّثه.';
+  const record=await getRecoverySnapshot();if(!record)throw new Error('لا توجد نقطة رجوع محفوظة في مخزن الاستعادة المستقل.');
+  if(record.hadOriginal)localStorage.setItem(KEY,record.raw);else localStorage.removeItem(KEY);
+  if(record.hadOriginal&&localStorage.getItem(KEY)!==record.raw)throw new Error('تعذر التحقق من استعادة البيانات السابقة.');
+  $('rollbackStatus').textContent='تمت استعادة بيانات الجهاز السابقة من نقطة الرجوع المستقلة. افتح التطبيق أو حدّثه.';
  }catch(err){$('rollbackStatus').textContent='تعذر التراجع: '+String(err&&err.message||err);}
-});
+ finally{$('rollbackBtn').disabled=false;}
+});;
 })();
 </script></body></html>
