@@ -147,25 +147,46 @@ async function migrateLegacyRecovery(){
 
 $('restoreBtn').addEventListener('click',async()=>{
  if(!candidate){setStatus('افحص الملف أولًا.','err');return;}
+ const file=($('backupFile').files&&$('backupFile').files[0])||selectedFile;
+ if(!file){setStatus('اختر ملف النسخة من جديد.','err');return;}
  const raw=localStorage.getItem(KEY);
- if(!confirm('سيتم حفظ نقطة رجوع مستقلة في مخزن المتصفح ثم استبدال بيانات نسخة الاختبار. هل توافق؟'))return;
+ if(!confirm('سيتم حفظ نسخة مستقلة من بيانات الجهاز الحالية، ثم تمرير ملفك إلى مسار الاستعادة الأصلي داخل التطبيق وفحوصاته. هل توافق؟'))return;
  $('restoreBtn').disabled=true;$('checkBtn').disabled=true;
+ let frame=null;
  try{
   const record={id:'latest',raw:raw===null?'':raw,hadOriginal:raw!==null,stamp:new Date().toISOString()};
   await migrateLegacyRecovery();
   await saveRecoverySnapshot(record);
-  const newRaw=JSON.stringify(candidate);
-  localStorage.setItem(KEY,newRaw);
-  if(localStorage.getItem(KEY)!==newRaw)throw new Error('تعذر التحقق من كتابة البيانات المستعادة.');
-  $('rollbackStatus').textContent='تم حفظ نقطة الرجوع في مخزن مستقل (IndexedDB) والتحقق منها.';
-  setStatus('تمت كتابة البيانات والتحقق منها. جارٍ فتح التطبيق من جديد لقراءة السجلات المستعادة…','ok');
+  $('rollbackStatus').textContent='حُفظت نقطة الرجوع في IndexedDB وتم التحقق منها قبل الاستعادة.';
+  setStatus('نقطة الرجوع محفوظة. جارٍ تشغيل فحوص الاستعادة الأصلية داخل التطبيق…');
+  frame=document.createElement('iframe');
+  frame.title='مسار الاستعادة الأصلي';
+  frame.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0';
+  frame.src='./?restoreBridge='+Date.now();
+  document.body.appendChild(frame);
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('انتهت مهلة تحميل التطبيق لفحص النسخة.')),30000);frame.onload=()=>{clearTimeout(timer);resolve();};frame.onerror=()=>{clearTimeout(timer);reject(new Error('تعذر تحميل مسار الاستعادة الأصلي.'));};});
+  const appWindow=frame.contentWindow;
+  if(!appWindow||typeof appWindow.__expenseManagerBackupImport!=='function')throw new Error('لم يتوفر مستورد النسخ الاحتياطية الأصلي في التطبيق.');
+  await appWindow.__expenseManagerBackupImport(file,null);
+  const status=frame.contentDocument&&frame.contentDocument.getElementById('backupStatus');
+  const statusText=status?status.textContent:'';
+  if(statusText.startsWith('لم تُستعد')||statusText.startsWith('تعذر'))throw new Error(statusText||'رفض التطبيق استعادة الملف.');
+  const stored=localStorage.getItem(KEY);
+  if(!stored)throw new Error('لم تظهر بيانات بعد تشغيل الاستيراد الأصلي.');
+  const check=JSON.parse(stored);
+  const expected={wallets:candidate.wallets.length,accounts:candidate.accounts.length,transactions:candidate.transactions.length,transfers:candidate.transfers.length,debts:candidate.debts.length,payments:candidate.payments.length,audit:candidate.audit.length};
+  for(const [name,count] of Object.entries(expected)){if(!Array.isArray(check[name])||check[name].length!==count)throw new Error('فشل التحقق من مجموعة '+name+' بعد الاستعادة.');}
+  $('rollbackStatus').textContent='نقطة الرجوع محفوظة ومتحقق منها، كما حفظ التطبيق نسخته الاحتياطية الداخلية.';
+  setStatus('نجحت الاستعادة عبر المستورد الأصلي وفحوص التطبيق. جارٍ فتح التطبيق بالسجلات المستعادة…','ok');
   candidate=null;
-  // Force a fresh document load: returning to a previously open app tab can restore its stale in-memory state from Safari BFCache.
   window.location.replace('./?restoreCompleted='+Date.now());
  }catch(err){
   try{if(raw===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,raw);}catch(restoreErr){}
-  setStatus('لم تكتمل الاستعادة: '+String(err&&err.message||err)+'. لم نعلن نجاح الاستعادة؛ حاولنا إعادة البيانات السابقة.','err');
- }finally{$('restoreBtn').disabled=!candidate;$('checkBtn').disabled=!selectedFile;}
+  setStatus('لم تكتمل الاستعادة: '+String(err&&err.message||err)+'. احتفظنا بنقطة الرجوع؛ لم نعلن نجاح الاستعادة.','err');
+ }finally{
+  if(frame&&frame.parentNode)frame.parentNode.removeChild(frame);
+  $('restoreBtn').disabled=!candidate;$('checkBtn').disabled=!selectedFile;
+ }
 });
 $('rollbackBtn').addEventListener('click',async()=>{
  $('rollbackBtn').disabled=true;
