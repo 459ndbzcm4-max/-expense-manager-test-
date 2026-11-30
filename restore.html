@@ -148,7 +148,7 @@ async function migrateLegacyRecovery(){
 $('restoreBtn').addEventListener('click',async()=>{
  if(!candidate||!selectedFile){setStatus('اختر الملف وافحصه أولًا؛ لم تتغير البيانات.','err');return;}
  const counts='المحافظ '+candidate.wallets.length+'، الحسابات '+candidate.accounts.length+'، العمليات '+candidate.transactions.length+'، الذمم '+candidate.debts.length;
- if(!confirm('تم التحقق من النسخة الاحتياطية ('+counts+').\n\nلتجنب خلل إطار الاستعادة في Safari، سنفتح التطبيق مباشرة في صفحة الاستيراد الأصلية. لن تتغير البيانات الآن. ستحتاج إلى اختيار ملف JSON نفسه داخل التطبيق ثم الضغط على «فحص الملف المختار» وتأكيد الاستعادة. هل تريد المتابعة؟'))return;
+ if(!confirm('تم التحقق من النسخة الاحتياطية ('+counts+').\n\nبعد موافقتك سنفتح التطبيق ونمرر الملف المفحوص مباشرة إلى مستورد التطبيق الأصلي، دون مطالبتك باختيار الملف مرة ثانية. سيحفظ التطبيق نقطة رجوع قبل الاستبدال. هل توافق على الاستعادة؟'))return;
  $('restoreBtn').disabled=true;
  // Read the app's current storage here. The previous version referenced "raw",
  // which only existed inside runBackupCheck() and caused a ReferenceError.
@@ -160,7 +160,7 @@ $('restoreBtn').addEventListener('click',async()=>{
   // Keep the exact selected, already-checked JSON in the same-origin recovery DB.
   // The native importer will consume it after the app opens, avoiding another iOS file-picker handoff.
   const checkedRaw=await readFile(selectedFile);
-  await saveRecoverySnapshot({id:'pendingImport',raw:checkedRaw,hadOriginal:true,fileName:String(selectedFile.name||'expense-manager-backup.json'),stamp:new Date().toISOString()});
+  await saveRecoverySnapshot({id:'pendingImport',raw:checkedRaw,hadOriginal:true,approved:true,fileName:String(selectedFile.name||'expense-manager-backup.json'),stamp:new Date().toISOString()});
  }catch(snapshotError){
   $('restoreBtn').disabled=false;
   setStatus('تعذر حفظ نقطة الرجوع المستقلة: '+String(snapshotError&&snapshotError.message||snapshotError)+'؛ لم نفتح الاستيراد ولم تتغير البيانات.','err');
