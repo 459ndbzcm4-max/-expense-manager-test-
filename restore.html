@@ -99,7 +99,7 @@ async function runBackupCheck(){
 }
 $('checkBtn').type='button';$('restoreBtn').type='button';
 $('checkBtn').onclick=runBackupCheck;
-$('checkBtn').addEventListener('touchend',function(ev){if(ev&&ev.cancelable)ev.preventDefault();runBackupCheck();},{passive:false});
+// Use the native click event only; a separate touchend handler caused duplicate reads on iOS.
 
 async function openRecoveryDB(){
  return new Promise((resolve,reject)=>{
