@@ -150,9 +150,12 @@ $('restoreBtn').addEventListener('click',async()=>{
  const counts='المحافظ '+candidate.wallets.length+'، الحسابات '+candidate.accounts.length+'، العمليات '+candidate.transactions.length+'، الذمم '+candidate.debts.length;
  if(!confirm('تم التحقق من النسخة الاحتياطية ('+counts+').\n\nلتجنب خلل إطار الاستعادة في Safari، سنفتح التطبيق مباشرة في صفحة الاستيراد الأصلية. لن تتغير البيانات الآن. ستحتاج إلى اختيار ملف JSON نفسه داخل التطبيق ثم الضغط على «فحص الملف المختار» وتأكيد الاستعادة. هل تريد المتابعة؟'))return;
  $('restoreBtn').disabled=true;
+ // Read the app's current storage here. The previous version referenced "raw",
+ // which only existed inside runBackupCheck() and caused a ReferenceError.
+ const currentRaw=localStorage.getItem(KEY);
  try{
   await migrateLegacyRecovery();
-  await saveRecoverySnapshot({id:'latest',raw:raw===null?'':raw,hadOriginal:raw!==null,stamp:new Date().toISOString()});
+  await saveRecoverySnapshot({id:'latest',raw:currentRaw===null?'':currentRaw,hadOriginal:currentRaw!==null,stamp:new Date().toISOString()});
   $('rollbackStatus').textContent='حُفظت نقطة الرجوع في مخزن الاستعادة المستقل قبل الانتقال.';
  }catch(snapshotError){
   $('restoreBtn').disabled=false;
