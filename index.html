@@ -248,7 +248,7 @@ function walletTimelineValid(wid,extra={}){
   data.transactions.filter(t=>t.walletId===wid&&t.id!==extra.excludeTransactionId).forEach(t=>{
    const date=String(t.date||'');if(date<creationDate)events.push({invalid:true});
    const originalDelta=cashEffect({...t,status:'posted'})*Number(t.amount||0),cancelled=t.status==='cancelled';
-   events.push({date,time:String(t.createdAt||''),id:String(t.id||''),delta:originalDelta,allowNegative:t.type==='debt_repayment'});
+   events.push({date,time:String(t.createdAt||''),id:String(t.id||''),delta:originalDelta,allowNegative:false});
    if(cancelled){const reversalDate=String(t.cancelledDate||t.cancelledAt||t.date||'').slice(0,10);if(reversalDate)events.push({date:reversalDate,time:String(t.cancelledAt||''),id:String(t.id||'')+':reversal',delta:-originalDelta,allowNegative:false});}
   });
   data.transfers.filter(t=>t.id!==extra.excludeTransferId).forEach(t=>{
@@ -258,11 +258,11 @@ function walletTimelineValid(wid,extra={}){
    if(t.to===wid)events.push({date,time,id:String(t.id||''),delta:amount,allowNegative:false});
    if(cancelled&&cancelDate){if(t.from===wid)events.push({date:cancelDate,time:cancelTime,id:String(t.id||'')+':reversal',delta:amount,allowNegative:false});if(t.to===wid)events.push({date:cancelDate,time:cancelTime,id:String(t.id||'')+':reversal',delta:-amount,allowNegative:false});}
   });
-  if(extra.transaction&&extra.transaction.walletId===wid){const t=extra.transaction,date=String(t.date||'');if(date<creationDate)return false;events.push({date,time:String(t.createdAt||''),id:String(t.id||''),delta:cashEffect({...t,status:'posted'})*Number(t.amount||0),allowNegative:t.type==='debt_repayment'});}
+  if(extra.transaction&&extra.transaction.walletId===wid){const t=extra.transaction,date=String(t.date||'');if(date<creationDate)return false;events.push({date,time:String(t.createdAt||''),id:String(t.id||''),delta:cashEffect({...t,status:'posted'})*Number(t.amount||0),allowNegative:false});}
   if(extra.transfer){const t=extra.transfer,date=String(t.date||'');if((t.from===wid||t.to===wid)&&date<creationDate)return false;if(t.from===wid)events.push({date,time:String(t.createdAt||''),id:String(t.id||''),delta:-Number(t.amount||0),allowNegative:false});if(t.to===wid)events.push({date,time:String(t.createdAt||''),id:String(t.id||''),delta:Number(t.amount||0),allowNegative:false});}
   if(events.some(e=>e.invalid))return false;
   events.forEach((e,i)=>e.sequence=i);events.sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)||a.sequence-b.sequence);
-  let running=0;for(const e of events){if(!Number.isSafeInteger(e.delta))return false;const next=running+e.delta;if(!Number.isSafeInteger(next))return false;if(next<0&&!e.allowNegative&&!(running<0&&e.delta>0))return false;running=next;}return true;
+  let running=0;for(const e of events){if(!Number.isSafeInteger(e.delta))return false;const next=running+e.delta;if(!Number.isSafeInteger(next))return false;if(next<0)return false;running=next;}return true;
  }
  function canSettleDebt(group,amount){return !!group&&Number.isSafeInteger(amount)&&amount>0&&amount<=Number(group.remaining||0);}
 // طبقة الأستاذ العام: تُشتق القيود من المستندات الحالية دون تغييرها أو حذفها.
@@ -507,10 +507,11 @@ function runLedgerSelfTests(){
    check('تقرير الفترة التي تشمل إنشاء المحفظة يثبت الرصيد في تاريخ سريانه',reportAcrossWalletCreation?.opening===0&&reportAcrossWalletCreation?.incoming===10000&&reportAcrossWalletCreation?.closing===10000,'الرصيد الافتتاحي يظهر كتدفق داخل الفترة عند إنشائه');
   // إدخال عملية بتاريخ أسبق قد يجعل الرصيد سالبًا مؤقتًا رغم أن الرصيد النهائي موجب.
   data={version:2,moneyUnit:'fils',wallets:[{id:'timeline-wallet',name:'اختبار التسلسل',opening:10000}],accounts:[],debts:[],transactions:[{id:'later-income',type:'income',amount:20000,walletId:'timeline-wallet',date:'2026-02-10',createdAt:'2026-02-10T10:00:00Z'}],transfers:[],payments:[],audit:[]};
-  check('السماح بسداد ذمة دائنة رغم سلبية المحفظة',walletTimelineValid('timeline-wallet',{transaction:{id:'payable-repayment-negative',type:'debt_repayment',amount:15000,walletId:'timeline-wallet',date:'2026-02-05',createdAt:'2026-02-05T10:00:00Z'}}),'السداد مسموح وفق قاعدة المشروع حتى لو أصبح الرصيد -5000 فلس');
+  check('رفض سداد ذمة دائنة إذا أدى إلى رصيد سالب',!walletTimelineValid('timeline-wallet',{transaction:{id:'payable-repayment-negative',type:'debt_repayment',amount:15000,walletId:'timeline-wallet',date:'2026-02-05',createdAt:'2026-02-05T10:00:00Z'}}),'الرصيد المتاح 10000 فلس والسداد 15000؛ يجب رفض العملية');
+  check('السماح بسداد ذمة دائنة حتى الرصيد المتاح تمامًا',walletTimelineValid('timeline-wallet',{transaction:{id:'payable-repayment-zero',type:'debt_repayment',amount:10000,walletId:'timeline-wallet',date:'2026-02-05',createdAt:'2026-02-05T10:00:00Z'}}),'السداد يترك الرصيد صفرًا دون تجاوزه');
   data.transactions.push({id:'prior-payable-repayment',type:'debt_repayment',amount:15000,walletId:'timeline-wallet',date:'2026-02-05',createdAt:'2026-02-05T10:00:00Z'});
-  check('السماح بتعافي المحفظة السالبة عبر إيداع لاحق',walletTimelineValid('timeline-wallet',{transaction:{id:'recovery-income',type:'income',amount:7000,walletId:'timeline-wallet',date:'2026-02-06',createdAt:'2026-02-06T10:00:00Z'}}),'الإيداع يقلص العجز من -5000 إلى 2000 فلس');
-  check('منع مصروف جديد قبل تغطية عجز السداد',!walletTimelineValid('timeline-wallet',{transaction:{id:'extra-expense',type:'expense',amount:1000,walletId:'timeline-wallet',date:'2026-02-06',createdAt:'2026-02-06T09:00:00Z'}}),'لا يسمح بمصروف يزيد العجز قبل تغطيته');
+  check('رفض الإيداع اللاحق إذا كان سيغطي عجزًا سابقًا غير مسموح',!walletTimelineValid('timeline-wallet',{transaction:{id:'recovery-income',type:'income',amount:7000,walletId:'timeline-wallet',date:'2026-02-06',createdAt:'2026-02-06T10:00:00Z'}}),'لا يجوز إضفاء الصحة على رصيد سالب سابق بإيداع لاحق');
+  check('منع مصروف جديد أثناء وجود عجز سابق',!walletTimelineValid('timeline-wallet',{transaction:{id:'extra-expense',type:'expense',amount:1000,walletId:'timeline-wallet',date:'2026-02-06',createdAt:'2026-02-06T09:00:00Z'}}),'الرصيد السالب السابق يجعل التسلسل غير صالح');
   data.transactions=data.transactions.filter(t=>t.id!=='prior-payable-repayment');
   check('رفض عملية سابقة تُحدث رصيدًا سالبًا مؤقتًا',!walletTimelineValid('timeline-wallet',{transaction:{id:'earlier-expense',type:'expense',amount:15000,walletId:'timeline-wallet',date:'2026-02-05',createdAt:'2026-02-05T10:00:00Z'}}),'الرصيد يصبح -5000 قبل الإيراد اللاحق رغم أن الختامي موجب');
   check('قبول عملية بتاريخ سابق لا تتجاوز النقد المتاح',walletTimelineValid('timeline-wallet',{transaction:{id:'small-earlier-expense',type:'expense',amount:5000,walletId:'timeline-wallet',date:'2026-02-05',createdAt:'2026-02-05T10:00:00Z'}}),'الرصيد لا ينخفض عن الصفر');
