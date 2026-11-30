@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>استعادة بيانات مدير المصاريف — نسخة الاختبار</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;color:#172536;background:#f3f6fa}
+*{box-sizing:border-box}body{margin:0;padding:20px 14px 40px}.wrap{max-width:720px;margin:auto}
+header{background:#173f5b;color:white;padding:22px;border-radius:18px;margin-bottom:16px}
+h1{font-size:23px;margin:0 0 8px}p{line-height:1.75}.card{background:white;border:1px solid #d8e2ed;border-radius:16px;padding:18px;margin:14px 0}
+label{display:block;font-weight:700;margin-bottom:10px}.file{display:block;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#f7f9fc;font-size:16px}
+button,a{display:block;width:100%;text-align:center;border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;margin-top:12px;text-decoration:none;cursor:pointer}
+.primary{background:#2160d5;color:white}.secondary{background:#e5eef8;color:#173f5b}.danger{background:#fff0ef;color:#a83228}
+.status{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9fc;border-radius:12px;padding:12px;min-height:42px;margin-top:12px}
+small{color:#64748b;line-height:1.7}.ok{color:#116a46}.err{color:#b42318}
+button:disabled{opacity:.5;cursor:default}
+</style></head>
+<body><main class="wrap">
+<header><h1>استعادة بيانات مدير المصاريف</h1><p>أداة مستقلة لإصلاح الاستعادة في نسخة الاختبار فقط. تفحص ملف JSON وتحفظ نسخة من بيانات الجهاز الحالية قبل الاستبدال.</p></header>
+<section class="card">
+<label for="backupFile">اختر ملف النسخة الاحتياطية الأصلي (JSON)</label>
+<input id="backupFile" class="file" type="file" accept=".json,application/json">
+<button id="checkBtn" class="secondary" disabled>فحص النسخة الاحتياطية</button>
+<div id="status" class="status" role="status" aria-live="polite">اختر ملف JSON ثم اضغط «فحص النسخة الاحتياطية».</div>
+<div id="summary"></div>
+<button id="restoreBtn" class="primary" disabled>استعادة إلى نسخة الاختبار</button>
+<a class="secondary" href="./">العودة إلى التطبيق</a>
+</section>
+<section class="card">
+<h2>حماية البيانات الحالية</h2>
+<p>قبل الاستبدال، تحفظ الأداة النص الأصلي لمخزن التطبيق في مفتاح رجوع منفصل داخل المتصفح. لا تُرسل البيانات إلى أي خادم. إذا احتجت التراجع، اضغط الزر أدناه لاستعادة الحالة السابقة المحفوظة.</p>
+<button id="rollbackBtn" class="danger">التراجع عن آخر استعادة وإرجاع بيانات الجهاز السابقة</button>
+<div id="rollbackStatus" class="status">لم يُنفّذ أي استبدال من هذه الصفحة بعد.</div>
+<small>تعمل هذه الصفحة على نطاق نسخة الاختبار نفسه فقط، ولا تمس نسخة الإنتاج.</small>
+</section></main>
+<script>
+(function(){
+'use strict';
+const KEY='expenseManagerAdvanced.TEST.v1';
+const META=KEY+'.manualRecoveryMeta';
+const $=id=>document.getElementById(id);
+let candidate=null, selectedFile=null;
+const setStatus=(text,kind='')=>{$('status').textContent=text;$('status').className='status '+kind;};
+const readFile=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(new Error('تعذرت قراءة الملف من جهازك.'));r.onabort=()=>reject(new Error('أُلغيت قراءة الملف.'));r.readAsText(file,'UTF-8');});
+const sha256=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))).map(x=>x.toString(16).padStart(2,'0')).join('');
+function validatePayload(p){
+ if(!p||p.version!==2||p.moneyUnit!=='fils')throw new Error('الملف ليس نسخة الإصدار 2 بوحدة الفلس؛ لم تُغيّر البيانات.');
+ if(!p.settings||typeof p.settings!=='object')throw new Error('إعدادات النسخة غير موجودة.');
+ const collections=['wallets','accounts','transactions','transfers','debts','payments','journalEntries','audit'];
+ for(const name of collections){
+  if(!Array.isArray(p[name]))throw new Error('مجموعة البيانات ناقصة: '+name);
+  const ids=new Set();
+  for(const row of p[name]){
+   if(!row||typeof row!=='object'||typeof row.id!=='string'||!row.id.trim()||row.id.trim()!==row.id)throw new Error('معرّف سجل غير صالح ضمن '+name);
+   if(ids.has(row.id))throw new Error('معرّف مكرر ضمن '+name+': '+row.id);
+   ids.add(row.id);
+  }
+ }
+ const checkAmount=(value,where)=>{if(typeof value!=='number'||!Number.isSafeInteger(value)||value<0)throw new Error('مبلغ غير صحيح أو غير آمن في '+where);};
+ p.wallets.forEach(w=>checkAmount(w.opening||0,'رصيد افتتاحي محفظة'));
+ for(const name of ['transactions','transfers','debts','payments'])p[name].forEach(x=>checkAmount(x.amount,'مجموعة '+name));
+ p.journalEntries.forEach(entry=>{
+  if(!Array.isArray(entry.lines)||!entry.lines.length)throw new Error('قيد محاسبي بلا سطور.');
+  let debit=0,credit=0;
+  entry.lines.forEach(line=>{checkAmount(line.debitMinor,'مدين قيد');checkAmount(line.creditMinor,'دائن قيد');debit+=line.debitMinor;credit+=line.creditMinor;});
+  if(!Number.isSafeInteger(debit)||!Number.isSafeInteger(credit)||debit!==credit)throw new Error('قيد محاسبي غير متوازن: '+entry.id);
+ });
+ return collections.reduce((out,k)=>(out[k]=p[k].length,out),{});
+}
+$('backupFile').addEventListener('change',()=>{selectedFile=$('backupFile').files&&$('backupFile').files[0]||null;candidate=null;$('checkBtn').disabled=!selectedFile;$('restoreBtn').disabled=true;$('summary').textContent='';setStatus(selectedFile?'تم اختيار '+selectedFile.name+'. اضغط زر الفحص.':'لم يتم اختيار ملف.');});
+$('checkBtn').addEventListener('click',async()=>{
+ const file=selectedFile;if(!file){setStatus('اختر ملف JSON أولًا.','err');return;}
+ $('checkBtn').disabled=true;$('restoreBtn').disabled=true;setStatus('جارٍ قراءة الملف وفحص سلامته…');
+ try{
+  if(file.size>20*1024*1024)throw new Error('حجم الملف أكبر من 20 ميغابايت.');
+  const raw=await readFile(file);let wrapper;try{wrapper=JSON.parse(raw);}catch(e){throw new Error('محتوى الملف ليس JSON صالحًا.');}
+  if(!wrapper||wrapper.format!=='expense-manager-advanced-backup'||wrapper.schemaVersion!==1||!wrapper.payload)throw new Error('صيغة النسخة الاحتياطية غير معروفة.');
+  const actual=await sha256(JSON.stringify(wrapper.payload));if(actual!==wrapper.checksum)throw new Error('فشل فحص checksum؛ لم يتم تغيير البيانات.');
+  const counts=validatePayload(wrapper.payload);candidate=wrapper.payload;
+  $('summary').textContent='تم التحقق من سلامة الملف وتوازن القيود. '+Object.entries(counts).map(([k,v])=>k+': '+v).join(' · ');
+  setStatus('النسخة سليمة مبدئيًا. لا تزال بيانات الجهاز كما هي. اضغط «استعادة إلى نسخة الاختبار» إذا أردت المتابعة.','ok');
+  $('restoreBtn').disabled=false;
+ }catch(err){candidate=null;setStatus('لم يتم الاستيراد: '+String(err&&err.message||err),'err');}
+ finally{$('checkBtn').disabled=!selectedFile;}
+});
+$('restoreBtn').addEventListener('click',()=>{
+ if(!candidate){setStatus('افحص الملف أولًا.','err');return;}
+ const raw=localStorage.getItem(KEY);
+ if(!confirm('سيتم حفظ نسخة رجوع مستقلة ثم استبدال بيانات نسخة الاختبار بالنسخة المفحوصة. هل توافق؟'))return;
+ const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+ const backupKey=KEY+'.manualRecovery.'+stamp;
+ const meta={key:backupKey,hadOriginal:raw!==null,stamp:stamp};
+ try{
+  localStorage.setItem(backupKey,raw===null?'':raw);
+  if(localStorage.getItem(backupKey)!==(raw===null?'':raw))throw new Error('لم يتم التحقق من حفظ نسخة الرجوع.');
+  localStorage.setItem(META,JSON.stringify(meta));
+  const newRaw=JSON.stringify(candidate);
+  localStorage.setItem(KEY,newRaw);
+  if(localStorage.getItem(KEY)!==newRaw)throw new Error('تعذر التحقق من كتابة البيانات المستعادة.');
+  $('rollbackStatus').textContent='حُفظت نسخة الرجوع في المتصفح تحت مفتاح مستقل. يمكنك التراجع من هذه الصفحة.';
+  setStatus('تمت كتابة البيانات المفحوصة في مخزن نسخة الاختبار. افتح التطبيق الآن للتحقق من عرضها.','ok');
+  $('restoreBtn').disabled=true;
+ }catch(err){
+  try{if(raw===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,raw);}catch(restoreErr){}
+  setStatus('تعذر إكمال الاستعادة، وأُعيدت البيانات السابقة قدر الإمكان: '+String(err&&err.message||err),'err');
+ }
+});
+$('rollbackBtn').addEventListener('click',()=>{
+ try{
+  const metaRaw=localStorage.getItem(META);if(!metaRaw)throw new Error('لا توجد نقطة رجوع أنشأتها أداة الاستعادة.');
+  const meta=JSON.parse(metaRaw),raw=localStorage.getItem(meta.key);if(raw===null)throw new Error('ملف الرجوع غير موجود.');
+  if(meta.hadOriginal)localStorage.setItem(KEY,raw);else localStorage.removeItem(KEY);
+  if(meta.hadOriginal&&localStorage.getItem(KEY)!==raw)throw new Error('تعذر التحقق من استعادة البيانات السابقة.');
+  $('rollbackStatus').textContent='تمت استعادة بيانات الجهاز السابقة. افتح التطبيق أو حدّثه.';
+ }catch(err){$('rollbackStatus').textContent='تعذر التراجع: '+String(err&&err.message||err);}
+});
+})();
+</script></body></html>
