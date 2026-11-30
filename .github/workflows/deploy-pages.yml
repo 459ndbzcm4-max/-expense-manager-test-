@@ -33,10 +33,7 @@ jobs:
       - name: Upload static test app
         uses: actions/upload-pages-artifact@v3
         with:
-          path: |
-            index.html
-            restore.html
-            .nojekyll
+          path: .
           retention-days: 1
 
       - name: Deploy test app
