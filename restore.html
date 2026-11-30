@@ -157,9 +157,11 @@ $('restoreBtn').addEventListener('click',async()=>{
   const newRaw=JSON.stringify(candidate);
   localStorage.setItem(KEY,newRaw);
   if(localStorage.getItem(KEY)!==newRaw)throw new Error('تعذر التحقق من كتابة البيانات المستعادة.');
-  $('rollbackStatus').textContent='تم حفظ نقطة الرجوع في مخزن مستقل (IndexedDB) والتحقق منها. يمكن التراجع من هذه الصفحة.';
-  setStatus('اكتملت كتابة البيانات المستعادة والتحقق منها. اضغط «العودة إلى التطبيق» ثم تحقق من السجلات.','ok');
+  $('rollbackStatus').textContent='تم حفظ نقطة الرجوع في مخزن مستقل (IndexedDB) والتحقق منها.';
+  setStatus('تمت كتابة البيانات والتحقق منها. جارٍ فتح التطبيق من جديد لقراءة السجلات المستعادة…','ok');
   candidate=null;
+  // Force a fresh document load: returning to a previously open app tab can restore its stale in-memory state from Safari BFCache.
+  window.location.replace('./?restoreCompleted='+Date.now());
  }catch(err){
   try{if(raw===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,raw);}catch(restoreErr){}
   setStatus('لم تكتمل الاستعادة: '+String(err&&err.message||err)+'. لم نعلن نجاح الاستعادة؛ حاولنا إعادة البيانات السابقة.','err');
