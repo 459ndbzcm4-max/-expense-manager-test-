@@ -150,6 +150,15 @@ $('restoreBtn').addEventListener('click',async()=>{
  const counts='المحافظ '+candidate.wallets.length+'، الحسابات '+candidate.accounts.length+'، العمليات '+candidate.transactions.length+'، الذمم '+candidate.debts.length;
  if(!confirm('تم التحقق من النسخة الاحتياطية ('+counts+').\n\nلتجنب خلل إطار الاستعادة في Safari، سنفتح التطبيق مباشرة في صفحة الاستيراد الأصلية. لن تتغير البيانات الآن. ستحتاج إلى اختيار ملف JSON نفسه داخل التطبيق ثم الضغط على «فحص الملف المختار» وتأكيد الاستعادة. هل تريد المتابعة؟'))return;
  $('restoreBtn').disabled=true;
+ try{
+  await migrateLegacyRecovery();
+  await saveRecoverySnapshot({id:'latest',raw:raw===null?'':raw,hadOriginal:raw!==null,stamp:new Date().toISOString()});
+  $('rollbackStatus').textContent='حُفظت نقطة الرجوع في مخزن الاستعادة المستقل قبل الانتقال.';
+ }catch(snapshotError){
+  $('restoreBtn').disabled=false;
+  setStatus('تعذر حفظ نقطة الرجوع المستقلة: '+String(snapshotError&&snapshotError.message||snapshotError)+'؛ لم نفتح الاستيراد ولم تتغير البيانات.','err');
+  return;
+ }
  setStatus('تم فحص النسخة وحفظ نقطة الرجوع. جارٍ فتح مستورد التطبيق الأصلي؛ لم يبدأ الاستبدال بعد.','ok');
  window.location.href='./index.html?openBackup=1&restoreSource=checked';
 });
