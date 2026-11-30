@@ -1981,7 +1981,8 @@ if(!showMoneyMigrationGate()){}else renderAll();
  };
 })();</script><script>
 (function(){
- if(!new URLSearchParams(location.search).has('openBackup'))return;
+ const params=new URLSearchParams(location.search);
+ if(!params.has('openBackup'))return;
  const open=()=>{
   const buttons=[...document.querySelectorAll('[data-tab="backup"]')];
   const target=buttons.find(b=>b.offsetParent!==null)||buttons[0];
@@ -1989,6 +1990,36 @@ if(!showMoneyMigrationGate()){}else renderAll();
   const panel=document.getElementById('backup');
   if(panel)panel.scrollIntoView({behavior:'auto',block:'start'});
  };
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();
+ const getQueued=()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('expenseManagerAdvancedRecovery',1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('snapshots'))db.createObjectStore('snapshots',{keyPath:'id'});};
+  req.onerror=()=>reject(req.error||new Error('تعذر فتح مخزن ملف الاستعادة المؤقت.'));
+  req.onsuccess=()=>{const db=req.result;const tx=db.transaction('snapshots','readonly'),q=tx.objectStore('snapshots').get('pendingImport');q.onsuccess=()=>{const value=q.result||null;db.close();resolve(value);};q.onerror=()=>{const e=q.error;db.close();reject(e||new Error('تعذر قراءة ملف الاستعادة المؤقت.'));};};
+ });
+ const deleteQueued=()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('expenseManagerAdvancedRecovery',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{const db=req.result,tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').delete('pendingImport');tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{const e=tx.error;db.close();reject(e||new Error('تعذر حذف نسخة الاستيراد المؤقتة.'));};};
+ });
+ const runQueued=async()=>{
+  if(!params.has('queued'))return;
+  const status=document.getElementById('backupStatus');
+  try{
+   const record=await getQueued();
+   if(!record||typeof record.raw!=='string'){if(status)status.textContent='لم نعثر على ملف الاستعادة المحفوظ مؤقتًا. ارجع إلى صفحة الاستعادة واختر الملف مرة أخرى؛ بيانات التطبيق لم تتغير.';return;}
+   if(typeof window.__expenseManagerBackupImport!=='function')throw new Error('مستورد النسخ الأصلي لم يتهيأ.');
+   if(status)status.textContent='تم نقل ملف النسخة المفحوص إلى المستورد الأصلي. راجع نافذة التأكيد لإتمام الاستعادة.';
+   const file=new File([record.raw],record.fileName||'expense-manager-backup.json',{type:'application/json'});
+   await window.__expenseManagerBackupImport(file,null);
+   if(window.__backupImportResult&&window.__backupImportResult.status==='success'){
+    await deleteQueued();
+    if(status)status.textContent+=' تم الاستيراد بنجاح وحُذف الملف المؤقت فقط.';
+   }else if(status){
+    status.textContent='لم يكتمل الاستيراد أو تم إلغاء التأكيد. الملف المفحوص ما زال محفوظًا مؤقتًا؛ لم نحذفه.';
+   }
+  }catch(err){if(status)status.textContent='تعذر تمرير الملف إلى المستورد الأصلي: '+String(err&&err.message||err)+'؛ بقي الملف المؤقت محفوظًا ولم يُستبدل شيء.';}
+ };
+ const start=()=>{open();setTimeout(runQueued,450);};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script></body></html>
