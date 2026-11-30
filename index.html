@@ -78,6 +78,10 @@ input,select,textarea{border-radius:11px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}section.panel.active{animation:none}}
 
+
+/* Keep the banner in normal flow; let the compact section rail alone stay sticky. */
+header{position:relative;top:auto;z-index:2}
+.tabs{top:0}
 </style></head>
 <body>
 <header><h1>مدير المصاريف — نسخة الاختبار</h1><p>نسخة اختبار مستقلة — لا تستخدمها لتسجيل مصاريفك الحقيقية — آخر تحديث: __DEPLOY_TIMESTAMP__</p></header>
