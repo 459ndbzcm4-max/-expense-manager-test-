@@ -208,6 +208,8 @@ header p{font-size:12px;line-height:1.45}
 'use strict';
 const KEY='expenseManagerAdvanced.TEST.v1';
 const $=id=>document.getElementById(id);
+// Expose the hoisted import handler before the rest of startup code, so the restore control remains available if a later initializer fails.
+window.__expenseManagerBackupImport=handleBackupFileSelection;
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
 function validFinancialDate(value){const date=String(value||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today())return false;const parsed=new Date(date+'T00:00:00Z');return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===date;}
 const digitMap={arab:'٠١٢٣٤٥٦٧٨٩',latn:'0123456789',arabext:'۰۱۲۳۴۵۶۷۸۹'};const activeDigitStyle=()=>digitMap[data.settings?.digitStyle]?data.settings.digitStyle:'arab';const localizeDigits=value=>{const map=digitMap[activeDigitStyle()];return String(value??'').replace(/[0-9]/g,d=>map[Number(d)]||d);};const dateDisplay=value=>{const s=String(value??'');const m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);return localizeDigits(m?m[1]+'-'+m[2]+'-'+m[3]:s);};
