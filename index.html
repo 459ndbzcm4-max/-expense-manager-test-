@@ -1883,26 +1883,45 @@ function showMoneyMigrationGate(){
   if(previous)previous.remove();
   const pickerWrap=document.createElement('div');pickerWrap.dataset.recoveryFilePicker='1';
   pickerWrap.append(label,picker);gate.querySelector('div').appendChild(pickerWrap);
-  const onBackupChosen=async()=>{
-   picker.removeEventListener('change',onBackupChosen);
+  const status=document.createElement('p');
+  status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  status.style.cssText='margin:10px 0;color:#334155;font-size:14px';
+  status.textContent='اختر ملف JSON؛ بعد اختياره اضغط زر «فحص واستعادة الملف» الظاهر أدناه.';
+  const checkButton=document.createElement('button');
+  checkButton.type='button';checkButton.textContent='فحص واستعادة الملف';
+  checkButton.disabled=true;
+  checkButton.style.cssText='display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:10px;background:#2160D5;color:#fff;font-size:16px;font-weight:700';
+  pickerWrap.append(status,checkButton);
+  picker.addEventListener('change',()=>{
    const file=picker.files&&picker.files[0];
-   if(!file){if(m)m.textContent='لم يتم اختيار ملف؛ بقيت البيانات الأصلية كما هي.';return;}
+   checkButton.disabled=!file;
+   status.textContent=file?'تم اختيار «'+String(file.name||'ملف JSON')+'». اضغط «فحص واستعادة الملف» لبدء الفحص.':'لم يتم اختيار ملف؛ لم تتغير البيانات.';
+   if(m&&file)m.textContent='تم اختيار الملف. اضغط زر «فحص واستعادة الملف» لإجراء الفحص.';
+  });
+  checkButton.addEventListener('click',async()=>{
+   const file=picker.files&&picker.files[0];
+   if(!file){status.textContent='اختر ملف JSON أولًا.';return;}
    const importer=window.__expenseManagerBackupImport;
-   if(typeof importer!=='function'){if(m)m.textContent='لم يتهيأ مستورد النسخ الاحتياطي؛ لم تتغير البيانات. أعد تحميل التطبيق قبل محاولة أخرى.';return;}
+   if(typeof importer!=='function'){status.textContent='لم يتهيأ مستورد النسخ الاحتياطي؛ لم تتغير البيانات. أعد تحميل التطبيق.';return;}
+   checkButton.disabled=true;checkButton.textContent='جارٍ فحص الملف والتحقق…';
+   status.textContent='جارٍ قراءة الملف وفحص سلامته وسجلاته. لا تغلق الصفحة.';
+   if(m)m.textContent='بدأ فحص النسخة الاحتياطية…';
+   window.__backupImportResult={status:'running'};
    importMode='replace';mergePickerRequested=false;
-   if(m)m.textContent='تم اختيار الملف؛ جارٍ فحصه والتحقق من السجلات…';
    try{
     await importer(file,picker);
     const result=window.__backupImportResult;
     if(result&&result.status==='success'&&result.verified===true){
-     if(m)m.textContent='تمت الاستعادة والتحقق من حفظ السجلات في التخزين المحلي.';
+     status.textContent='نجح الفحص والاستعادة والتحقق من الحفظ المحلي.';
+     if(m)m.textContent=status.textContent;
     }else{
-     if(m)m.textContent=(result&&result.message)||document.getElementById('backupStatus')?.textContent||'لم تكتمل الاستعادة؛ بقيت شاشة الحماية والبيانات الأصلية.';
+     const message=(result&&result.message)||document.getElementById('backupStatus')?.textContent||'لم تكتمل الاستعادة؛ بقيت البيانات الأصلية دون اعتماد.';
+     status.textContent=message;if(m)m.textContent=message;
     }
-   }catch(err){if(m)m.textContent='تعذرت الاستعادة: '+String(err&&err.message||err)+'؛ لم نتابع دون تحقق.';}
-  };
-  picker.addEventListener('change',onBackupChosen);
-  if(m)m.textContent='اضغط حقل اختيار الملف الظاهر أدناه؛ سيُفتح منتقي الملفات مباشرة.';
+   }catch(err){const message='تعذر الفحص: '+String(err&&err.message||err)+'؛ لم نعتمد الاستعادة.';status.textContent=message;if(m)m.textContent=message;}
+   finally{checkButton.disabled=false;checkButton.textContent='إعادة فحص / استعادة الملف';}
+  });
+  if(m)m.textContent='اختر الملف من الحقل الظاهر أدناه، ثم اضغط زر الفحص والاستعادة.';
   picker.click();
  });
   gate.querySelector('#downloadMoneyOriginal').addEventListener('click',downloadOriginalMoneyData);
