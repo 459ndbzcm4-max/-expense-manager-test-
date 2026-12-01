@@ -1909,7 +1909,7 @@ function showMoneyMigrationGate(){
    window.__backupImportResult={status:'running'};
    importMode='replace';mergePickerRequested=false;
    try{
-    await importer(file,picker);
+    await importer(file,picker,{approvedByRecoveryPage:true});
     const result=window.__backupImportResult;
     if(result&&result.status==='success'&&result.verified===true){
      status.textContent='نجح الفحص والاستعادة والتحقق من الحفظ المحلي.';
