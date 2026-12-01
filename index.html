@@ -2012,7 +2012,7 @@ if(!showMoneyMigrationGate()){}else renderAll();
    if(typeof window.__expenseManagerBackupImport!=='function')throw new Error('مستورد النسخ الأصلي لم يتهيأ.');
    if(status)status.textContent='تم نقل ملف النسخة المفحوص إلى المستورد الأصلي. راجع نافذة التأكيد لإتمام الاستعادة.';
    const file=new File([record.raw],record.fileName||'expense-manager-backup.json',{type:'application/json'});
-   await window.__expenseManagerBackupImport(file,null,{approvedByRecoveryPage:record.approved===true});
+   await window.__expenseManagerBackupImport(file,null,{approvedByRecoveryPage:record.approved===true,rollbackAlreadySaved:true});
    if(window.__backupImportResult&&window.__backupImportResult.status==='success'){
     await deleteQueued();
     if(status)status.textContent+=' تم الاستيراد بنجاح وحُذف الملف المؤقت فقط.';
