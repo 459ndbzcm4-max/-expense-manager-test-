@@ -195,7 +195,7 @@ header p{font-size:12px;line-height:1.45}
 <div class="card"><h2>التقارير والإحصاءات</h2><div id="reportPrintMeta" class="print-only"></div><div class="grid report-filters no-print"><div><label for="reportFrom">من تاريخ</label><input type="date" lang="en-GB" dir="ltr" id="reportFrom"></div><div><label for="reportTo">إلى تاريخ</label><input type="date" lang="en-GB" dir="ltr" id="reportTo"></div><div><label for="reportWallet">المحفظة</label><select id="reportWallet"></select></div><div><label for="reportAccount">الحساب</label><select id="reportAccount"></select></div></div><p class="muted no-print">مرشح المحفظة يحدد المعاملات وحركة المحافظ والتحويلات المتعلقة بالمحفظة المختارة. مرشح الحساب يحدد المعاملات التشغيلية وتفصيل الحسابات. كشف الذمم وملخص الأرصدة يعرضان كامل السجلات حتى نهاية الفترة، ولا يتغيران بمرشحي المحفظة والحساب حفاظًا على الصورة المحاسبية الشاملة.</p><div class="actions no-print"><button class="btn" id="runReport">إنشاء التقرير</button><button class="btn secondary" id="exportCsv">تصدير Excel (CSV)</button><button class="btn secondary" id="printReport">طباعة / حفظ PDF</button><button class="btn secondary" id="openReportPage">فتح التقرير في صفحة مستقلة</button></div><p class="muted no-print">لإنشاء PDF: اختر «طباعة / حفظ PDF»، ثم من خيارات الطباعة على الجهاز اختر «حفظ في الملفات» أو خيار PDF المتاح. ملف CSV يفتح في Excel، وقد تحتاج إلى اختيار ترميز UTF-8 عند الاستيراد.</p><div id="reportSummary" class="stats"></div><div class="card"><h2>كشف الدخل</h2><div id="incomeReport" class="empty">إنشاء التقرير لعرض كشف الدخل.</div></div><div class="card"><h2>حركة النقدية والمحافظ</h2><div id="walletMovementReport" class="empty">إنشاء التقرير لعرض حركة المحافظ.</div></div><div class="card"><h2>التحويلات بين المحافظ — وفق مرشح المحفظة</h2><div id="reportTransfers" class="empty">إنشاء التقرير لعرض التحويلات.</div></div><div class="card"><h2>سجل الإلغاءات — شامل لجميع المحافظ والحسابات</h2><div id="reportAudit" class="empty">إنشاء التقرير لعرض سجل الإلغاءات.</div></div><div class="card"><h2>كشف الذمم حسب التاريخ — جميع المحافظ</h2><div id="debtReport" class="empty">إنشاء التقرير لعرض الذمم.</div></div><div class="card"><h2>تفصيل حسب الحساب</h2><div id="accountReport" class="empty">اضغط «إنشاء التقرير» لعرض النتائج.</div></div><div class="card"><h2>تفصيل المعاملات</h2><div id="reportRows" class="empty">لا توجد نتائج.</div></div><div class="card"><h2>أرصدة المحافظ في نهاية الفترة</h2><div id="reportWallets" class="empty">لا توجد محافظ.</div></div><div class="card"><h2>ملخص الذمم</h2><div id="reportDebts" class="empty">لا توجد ذمم.</div></div><div class="card"><h2>ملخص الأرصدة — الأستاذ العام كامل</h2><p class="muted">الأرصدة مستخرجة من القيود المزدوجة. عند ظهور أخطاء في الفحص، يجب مراجعة الحسابات المرتبطة بالعمليات القديمة قبل اعتماد النتائج.</p><div class="actions no-print"><button class="btn secondary" id="runLedgerTests">تشغيل الاختبارات المحاسبية</button></div><div id="ledgerTestResults" class="muted" role="status" aria-live="polite" aria-atomic="true"></div><div id="trialBalance" class="empty">اضغط «إنشاء التقرير».</div></div></div>
 </section>
 <section id="backup" class="panel">
-<div class="card"><h2>النسخ الاحتياطي والاستعادة</h2><p>احفظ نسخة JSON في تطبيق «الملفات» على الآيفون. النسخة تشمل المحافظ والحسابات والمعاملات والتحويلات والذمم وسجل السداد.</p><div class="actions"><button class="btn" id="exportJson">تنزيل نسخة احتياطية موثقة</button><button class="btn secondary" id="exportEncrypted">نسخة احتياطية مشفرة</button><div class="file-import-control"><label for="importFile">اختر ملف النسخة الاحتياطية (JSON)</label><input id="importFile" type="file" accept=".json,application/json" class="file-picker-native" aria-label="اختر ملف النسخة الاحتياطية"><button class="btn secondary" type="button" id="runSelectedBackup" onclick="window.__runSelectedBackupNow()">فحص الملف المختار</button><p class="muted">بعد اختيار الملف اضغط «فحص الملف المختار» لبدء القراءة والفحص يدويًا إذا لم يبدأ تلقائيًا.</p></div></div><p class="warn">مهم على الآيفون: استعد النسخة من داخل التطبيق الذي يحتوي سجلاتك، وليس من صفحة مستقلة في Safari؛ قد يكون لكل منهما تخزين محلي منفصل. افتح التطبيق من أيقونته ثم «المزيد» ← «النسخ الاحتياطي واستعادة البيانات».</p><p class="muted">تُفحص سلامة الملف ومحتوياته قبل الاستعادة. تحتفظ الاستعادة بنقطة رجوع محلية واحدة قابلة للتنزيل وإعادة الاستيراد؛ نزّلها إلى تطبيق «الملفات» قبل استبدالها باستعادة لاحقة. يمكنك أيضًا إنشاء نسخة مشفرة بكلمة مرور.</p><div class="actions"><button class="btn secondary" id="mergeJson">دمج نسخة احتياطية</button><button class="btn secondary" id="downloadRollback">تنزيل نقطة الرجوع المحلية</button></div><div class="actions"><button class="btn secondary" id="runBackupTests">تشغيل اختبارات النسخ الاحتياطي</button></div><div id="backupTestResults" class="muted" role="status" aria-live="polite" aria-atomic="true"></div><div id="backupPreview" class="muted" role="status" aria-live="polite" aria-atomic="true"></div><div id="backupStatus" class="muted" role="status" aria-live="polite" aria-atomic="true"></div></div>
+<div class="card"><h2>النسخ الاحتياطي والاستعادة</h2><p>احفظ نسخة JSON في تطبيق «الملفات» على الآيفون. النسخة تشمل المحافظ والحسابات والمعاملات والتحويلات والذمم وسجل السداد.</p><div class="actions"><button class="btn" id="exportJson">تنزيل نسخة احتياطية موثقة</button><button class="btn secondary" id="exportEncrypted">نسخة احتياطية مشفرة</button><div class="file-import-control"><label for="importFile">اختر ملف النسخة الاحتياطية (JSON)</label><input id="importFile" type="file" accept=".json,application/json" class="file-picker-native" aria-label="اختر ملف النسخة الاحتياطية"><button class="btn secondary" type="button" id="runSelectedBackup" onclick="window.__runSelectedBackupNow()">فحص الملف المختار</button><p class="muted">بعد اختيار الملف اضغط «فحص الملف المختار» لبدء القراءة والفحص يدويًا إذا لم يبدأ تلقائيًا.</p></div></div><p class="warn">مهم على الآيفون: استعد النسخة من داخل التطبيق الذي يحتوي سجلاتك، وليس من صفحة مستقلة في Safari؛ قد يكون لكل منهما تخزين محلي منفصل. افتح التطبيق من أيقونته ثم «المزيد» ← «النسخ الاحتياطي واستعادة البيانات».</p><p class="muted">تُفحص سلامة الملف ومحتوياته قبل الاستعادة. تحتفظ الاستعادة بنقطة رجوع محلية واحدة قابلة للتنزيل وإعادة الاستيراد؛ نزّلها إلى تطبيق «الملفات» قبل استبدالها باستعادة لاحقة. يمكنك أيضًا إنشاء نسخة مشفرة بكلمة مرور.</p><div class="actions"><button class="btn secondary" id="mergeJson">دمج نسخة احتياطية</button><button class="btn secondary" id="downloadRollback">تنزيل نقطة الرجوع المحلية</button><button class="btn secondary" id="restorePreMigrationSnapshotBackup">استعادة السجلات قبل تحويل المبالغ</button></div><div class="actions"><button class="btn secondary" id="runBackupTests">تشغيل اختبارات النسخ الاحتياطي</button></div><div id="backupTestResults" class="muted" role="status" aria-live="polite" aria-atomic="true"></div><div id="backupPreview" class="muted" role="status" aria-live="polite" aria-atomic="true"></div><div id="backupStatus" class="muted" role="status" aria-live="polite" aria-atomic="true"></div></div>
 <div class="card"><h2>حماية البيانات</h2><p class="muted">التطبيق لا يرسل معلومات مالية أو أسماء أو أرقام هواتف إلى GitHub أو إلى خادم. التخزين المحلي ليس بديلاً عن النسخ الاحتياطي. لا تشارك ملف JSON لأنه يحتوي على بياناتك الخاصة.</p></div>
 </section>
 <section id="settings" class="panel">
@@ -1782,6 +1782,7 @@ async function downloadRollbackSnapshot(){
  }
 }
 $('downloadRollback').addEventListener('click',downloadRollbackSnapshot);
+$('restorePreMigrationSnapshotBackup').addEventListener('click',window.__restorePreMigrationSnapshot);
 let backupImportInProgress=false;async function handleBackupFileSelection(file,input,options){window.__backupImportResult={status:'running'};if(backupImportInProgress){window.__backupImportResult={status:'busy',message:'الفحص أو الاستعادة قيد التنفيذ بالفعل؛ انتظر النتيجة.'};$('backupStatus').textContent=window.__backupImportResult.message;return;}if(!file){$('backupStatus').textContent='لم يتم اختيار ملف؛ لم تتغير البيانات.';return;}backupImportInProgress=true;$('backupStatus').textContent='تم اختيار «'+String(file.name||'ملف JSON')+'»؛ جارٍ فحصه قبل الاستعادة…';$('backupPreview').textContent='';try{
  const candidate=await parseBackupFile(file),summary='الملف صالح مبدئيًا. المحافظ: '+candidate.wallets.length+'، الحسابات: '+candidate.accounts.length+'، العمليات: '+candidate.transactions.length+'، التحويلات: '+candidate.transfers.length+'، الذمم: '+candidate.debts.length+'، التسويات: '+candidate.payments.length+'، سجلات التدقيق: '+candidate.audit.length;
  $('backupPreview').textContent=summary;
@@ -1924,30 +1925,7 @@ function showMoneyMigrationGate(){
   if(m)m.textContent='اختر الملف من الحقل الظاهر أدناه، ثم اضغط زر الفحص والاستعادة.';
   picker.click();
  });
-  gate.querySelector('#restorePreMigrationSnapshot').addEventListener('click',()=>{
-   const prefix=KEY+'.pre-money-migration.';
-   const snapshots=Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort((a,b)=>Number(b.slice(prefix.length))-Number(a.slice(prefix.length)));
-   const msg=document.getElementById('moneyMigrationMessage');
-   if(!snapshots.length){if(msg)msg.textContent='لم نعثر على نسخة ما قبل التحويل في مساحة تخزين هذه النسخة من التطبيق. لم تتغير البيانات.';return;}
-   const snapshotKey=snapshots[0],originalRaw=localStorage.getItem(snapshotKey);
-   try{
-    if(typeof originalRaw!=='string'||!originalRaw)throw new Error('النسخة المحفوظة فارغة.');
-    const parsed=JSON.parse(originalRaw);
-    if(!parsed||parsed.version!==2)throw new Error('نسخة ما قبل التحويل ليست من إصدار البيانات المتوقع.');
-    validateLoadedDataShape(parsed);
-    const counts=['transactions','transfers','debts','payments','journalEntries','audit'].map(k=>k+': '+parsed[k].length).join('، ');
-    if(!confirm('وجدت نسخة محفوظة قبل تحويل وحدة المبالغ. '+counts+'\n\nسيتم حفظ الحالة الحالية في نقطة رجوع مستقلة، ثم إعادة النسخة الأصلية إلى التطبيق. لن يجري تحويل أو حذف للسجلات الآن. هل تعتمد الاستعادة؟'))return;
-    const currentRaw=localStorage.getItem(KEY);
-    if(typeof currentRaw!=='string'||!currentRaw)throw new Error('تعذر حفظ الحالة الحالية كنقطة رجوع؛ لم نستبدل البيانات.');
-    const rollbackKey=KEY+'.before-undo.'+Date.now();
-    localStorage.setItem(rollbackKey,currentRaw);
-    if(localStorage.getItem(rollbackKey)!==currentRaw)throw new Error('لم يتم التحقق من حفظ نقطة الرجوع الحالية؛ لم نستبدل البيانات.');
-    localStorage.setItem(KEY,originalRaw);
-    if(localStorage.getItem(KEY)!==originalRaw){localStorage.setItem(KEY,currentRaw);throw new Error('فشل التحقق من النسخة المستعادة؛ أعدنا الحالة الحالية.');}
-    if(msg)msg.textContent='تمت إعادة النسخة الأصلية المحفوظة قبل التحويل. جارٍ إعادة تحميل التطبيق للتحقق منها.';
-    location.reload();
-   }catch(err){if(msg)msg.textContent='لم تتم الاستعادة: '+String(err&&err.message||err)+'؛ لم نعلن نجاحها.';}
-  });
+  gate.querySelector('#restorePreMigrationSnapshot').addEventListener('click',window.__restorePreMigrationSnapshot);
   gate.querySelector('#downloadMoneyOriginal').addEventListener('click',downloadOriginalMoneyData);
  }
  document.querySelector('.wrap').style.display='none';
@@ -1972,6 +1950,30 @@ function rollbackMoneyMigration(previous,priorRaw,storage=localStorage){
  }
  return true;
 }
+window.__restorePreMigrationSnapshot=()=>{
+ const prefix=KEY+'.pre-money-migration.';
+ const snapshots=Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort((a,b)=>Number(b.slice(prefix.length))-Number(a.slice(prefix.length)));
+ const msg=document.getElementById('moneyMigrationMessage')||document.getElementById('backupStatus');
+ if(!snapshots.length){if(msg)msg.textContent='لم نعثر على نسخة ما قبل التحويل في مساحة تخزين هذه النسخة من التطبيق. لم تتغير البيانات.';else alert('لم نعثر على نسخة ما قبل التحويل في مساحة تخزين هذه النسخة من التطبيق.');return;}
+ const originalRaw=localStorage.getItem(snapshots[0]);
+ try{
+  if(typeof originalRaw!=='string'||!originalRaw)throw new Error('النسخة المحفوظة فارغة.');
+  const parsed=JSON.parse(originalRaw);
+  if(!parsed||parsed.version!==2)throw new Error('نسخة ما قبل التحويل ليست من إصدار البيانات المتوقع.');
+  validateLoadedDataShape(parsed);
+  const counts=['transactions','transfers','debts','payments','journalEntries','audit'].map(k=>k+': '+parsed[k].length).join('، ');
+  if(!confirm('وجدت نسخة محفوظة قبل تحويل وحدة المبالغ. '+counts+'\n\nسيتم حفظ الحالة الحالية في نقطة رجوع مستقلة، ثم إعادة النسخة الأصلية إلى التطبيق. لن يجري تحويل أو حذف للسجلات الآن. هل تعتمد الاستعادة؟'))return;
+  const currentRaw=localStorage.getItem(KEY);
+  if(typeof currentRaw!=='string'||!currentRaw)throw new Error('تعذر حفظ الحالة الحالية كنقطة رجوع؛ لم نستبدل البيانات.');
+  const rollbackKey=KEY+'.before-undo.'+Date.now();
+  localStorage.setItem(rollbackKey,currentRaw);
+  if(localStorage.getItem(rollbackKey)!==currentRaw)throw new Error('لم يتم التحقق من حفظ نقطة الرجوع الحالية؛ لم نستبدل البيانات.');
+  localStorage.setItem(KEY,originalRaw);
+  if(localStorage.getItem(KEY)!==originalRaw){localStorage.setItem(KEY,currentRaw);throw new Error('فشل التحقق من النسخة المستعادة؛ أعدنا الحالة الحالية.');}
+  if(msg)msg.textContent='تمت إعادة النسخة الأصلية المحفوظة قبل التحويل. جارٍ إعادة تحميل التطبيق للتحقق منها.';
+  location.reload();
+ }catch(err){if(msg)msg.textContent='لم تتم الاستعادة: '+String(err&&err.message||err)+'؛ لم نعلن نجاحها.';else alert('لم تتم الاستعادة: '+String(err&&err.message||err));}
+};
 function approveMoneyMigration(){
  const msg=document.getElementById('moneyMigrationMessage');
  if(dataLoadBlocked){if(msg)msg.textContent='تعذر التحقق من بنية البيانات؛ لا يمكن إجراء تحويل آلي.';return;}
