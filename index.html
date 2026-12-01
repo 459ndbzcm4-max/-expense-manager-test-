@@ -1870,8 +1870,9 @@ function showMoneyMigrationGate(){
   importMode='replace';mergePickerRequested=false;
   const picker=document.getElementById('importFile');
   if(!picker){const m=document.getElementById('moneyMigrationMessage');if(m)m.textContent='تعذر العثور على حقل اختيار ملف النسخة؛ لم تتغير البيانات.';return;}
+  if(picker.__recoveryChangeHandler)picker.removeEventListener('change',picker.__recoveryChangeHandler);
   const onBackupChosen=async()=>{
-   picker.removeEventListener('change',onBackupChosen);
+   picker.removeEventListener('change',onBackupChosen);picker.__recoveryChangeHandler=null;
    const file=picker.files&&picker.files[0];
    const m=document.getElementById('moneyMigrationMessage');
    if(!file){if(m)m.textContent='لم يتم اختيار ملف؛ بقيت البيانات الأصلية كما هي.';return;}
@@ -1888,7 +1889,9 @@ function showMoneyMigrationGate(){
     }
    }catch(err){if(m)m.textContent='تعذرت الاستعادة: '+String(err&&err.message||err)+'؛ لم نتابع دون تحقق.';}
   };
-  picker.addEventListener('change',onBackupChosen,{once:true});
+  picker.__recoveryChangeHandler=onBackupChosen;
+  picker.addEventListener('change',onBackupChosen);
+  picker.value='';
   picker.click();
  });
   gate.querySelector('#downloadMoneyOriginal').addEventListener('click',downloadOriginalMoneyData);
