@@ -1863,7 +1863,7 @@ function showMoneyMigrationGate(){
   gate=document.createElement('div');gate.id='moneyMigrationGate';gate.setAttribute('role','dialog');gate.setAttribute('aria-modal','true');gate.setAttribute('aria-labelledby','moneyMigrationTitle');gate.tabIndex=-1;
   gate.style.cssText='position:fixed;inset:0;z-index:99999;background:#F5F7FA;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
   const blocked=dataLoadBlocked,canMigrate=moneyMigrationUnit===null||moneyMigrationUnit==='JOD';
-  gate.innerHTML='<div style="max-width:560px;background:#fff;border:1px solid #dce3ec;border-radius:16px;padding:20px;box-shadow:0 8px 32px #0002;font-family:Arial,Tahoma,sans-serif;line-height:1.8;color:#182230"><h2 id="moneyMigrationTitle" style="margin-top:0">'+(blocked?'تم إيقاف فتح البيانات حفاظًا عليها':'يلزم اعتماد تحويل وحدة المبالغ')+'</h2><p>'+(blocked?esc(dataLoadError):(!canMigrate?'وحدة المبالغ المسجلة غير معروفة أو غير مدعومة. أوقفنا التحويل التلقائي؛ نزّل البيانات الأصلية واطلب فحصها قبل المتابعة.':'تحتوي البيانات المحلية على سجلات لا تحمل علامة تؤكد أن المبالغ محفوظة بالفلس. التحويل المتوقع يفترض أن الأرقام الحالية بالدينار الأردني، ويحوّل كل مبلغ إلى الفلس (× 1000).'))+'</p>'+(blocked?'<p><strong>لم نفتح سجلًا فارغًا ولم نكتب فوق البيانات.</strong> نزّل البيانات الأصلية واحتفظ بها قبل أي محاولة استعادة.</p>':(!canMigrate?'<p><strong>لن نجري أي تحويل لأن وحدة المبالغ غير معروفة.</strong></p>':'<p><strong>لن يُجرى أي تعديل قبل موافقتك.</strong> عند الموافقة، تُحفظ نسخة أصلية مستقلة داخل تخزين المتصفح قبل التحويل. ويُنصح بتنزيل نسخة خارجية أيضًا.</p>'))+'<p id="moneyMigrationMessage" role="alert" aria-live="assertive" aria-atomic="true" style="color:#C2413B"></p><div style="display:flex;gap:8px;flex-wrap:wrap">'+((blocked||moneyMigrationPending)?'<button id="recoverFromBackup" style="border:0;border-radius:8px;padding:11px 16px;background:#2160D5;color:#fff;font-size:15px">استعادة نسخة احتياطية سليمة</button>':(!canMigrate?'':'<button id="approveMoneyMigration" style="border:0;border-radius:8px;padding:11px 16px;background:#2160D5;color:#fff;font-size:15px">حفظ نسخة أصلية وحذف السجلات الاختبارية واعتماد التحويل</button>'))+'<button id="downloadMoneyOriginal" style="border:1px solid #cbd5e1;border-radius:8px;padding:11px 16px;background:#fff;color:#182230;font-size:15px">تنزيل البيانات الأصلية</button></div><p style="font-size:12px;color:#64748B">لن يمكن استخدام التطبيق قبل حسم سلامة البيانات ووحدة المبالغ.</p></div>';
+  gate.innerHTML='<div style="max-width:560px;background:#fff;border:1px solid #dce3ec;border-radius:16px;padding:20px;box-shadow:0 8px 32px #0002;font-family:Arial,Tahoma,sans-serif;line-height:1.8;color:#182230"><h2 id="moneyMigrationTitle" style="margin-top:0">'+(blocked?'تم إيقاف فتح البيانات حفاظًا عليها':'يلزم اعتماد تحويل وحدة المبالغ')+'</h2><p>'+(blocked?esc(dataLoadError):(!canMigrate?'وحدة المبالغ المسجلة غير معروفة أو غير مدعومة. أوقفنا التحويل التلقائي؛ نزّل البيانات الأصلية واطلب فحصها قبل المتابعة.':'تحتوي البيانات المحلية على سجلات لا تحمل علامة تؤكد أن المبالغ محفوظة بالفلس. التحويل المتوقع يفترض أن الأرقام الحالية بالدينار الأردني، ويحوّل كل مبلغ إلى الفلس (× 1000).'))+'</p>'+(blocked?'<p><strong>لم نفتح سجلًا فارغًا ولم نكتب فوق البيانات.</strong> نزّل البيانات الأصلية واحتفظ بها قبل أي محاولة استعادة.</p>':(!canMigrate?'<p><strong>لن نجري أي تحويل لأن وحدة المبالغ غير معروفة.</strong></p>':'<p><strong>لن يُجرى أي تعديل قبل موافقتك.</strong> عند الموافقة، تُحفظ نسخة أصلية مستقلة داخل تخزين المتصفح قبل التحويل. ويُنصح بتنزيل نسخة خارجية أيضًا.</p>'))+'<p id="moneyMigrationMessage" role="alert" aria-live="assertive" aria-atomic="true" style="color:#C2413B"></p><div style="display:flex;gap:8px;flex-wrap:wrap">'+((blocked||moneyMigrationPending)?'<button id="recoverFromBackup" style="border:0;border-radius:8px;padding:11px 16px;background:#2160D5;color:#fff;font-size:15px">استعادة نسخة احتياطية سليمة</button>':(!canMigrate?'':'<button id="approveMoneyMigration" style="border:0;border-radius:8px;padding:11px 16px;background:#2160D5;color:#fff;font-size:15px">حفظ نسخة أصلية وحذف السجلات الاختبارية واعتماد التحويل</button>'))+'<button id="restorePreMigrationSnapshot" style="border:1px solid #c2413b;border-radius:8px;padding:11px 16px;background:#fff;color:#9f2d25;font-size:15px">استعادة السجلات المحفوظة قبل التحويل</button><button id="downloadMoneyOriginal" style="border:1px solid #cbd5e1;border-radius:8px;padding:11px 16px;background:#fff;color:#182230;font-size:15px">تنزيل البيانات الأصلية</button></div><p style="font-size:12px;color:#64748B">لن يمكن استخدام التطبيق قبل حسم سلامة البيانات ووحدة المبالغ.</p></div>';
   document.body.appendChild(gate);
   const approve=gate.querySelector('#approveMoneyMigration');if(approve)approve.addEventListener('click',approveMoneyMigration);
   const recover=gate.querySelector('#recoverFromBackup');if(recover)recover.addEventListener('click',()=>{
@@ -1924,6 +1924,30 @@ function showMoneyMigrationGate(){
   if(m)m.textContent='اختر الملف من الحقل الظاهر أدناه، ثم اضغط زر الفحص والاستعادة.';
   picker.click();
  });
+  gate.querySelector('#restorePreMigrationSnapshot').addEventListener('click',()=>{
+   const prefix=KEY+'.pre-money-migration.';
+   const snapshots=Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort((a,b)=>Number(b.slice(prefix.length))-Number(a.slice(prefix.length)));
+   const msg=document.getElementById('moneyMigrationMessage');
+   if(!snapshots.length){if(msg)msg.textContent='لم نعثر على نسخة ما قبل التحويل في مساحة تخزين هذه النسخة من التطبيق. لم تتغير البيانات.';return;}
+   const snapshotKey=snapshots[0],originalRaw=localStorage.getItem(snapshotKey);
+   try{
+    if(typeof originalRaw!=='string'||!originalRaw)throw new Error('النسخة المحفوظة فارغة.');
+    const parsed=JSON.parse(originalRaw);
+    if(!parsed||parsed.version!==2)throw new Error('نسخة ما قبل التحويل ليست من إصدار البيانات المتوقع.');
+    validateLoadedDataShape(parsed);
+    const counts=['transactions','transfers','debts','payments','journalEntries','audit'].map(k=>k+': '+parsed[k].length).join('، ');
+    if(!confirm('وجدت نسخة محفوظة قبل تحويل وحدة المبالغ. '+counts+'\n\nسيتم حفظ الحالة الحالية في نقطة رجوع مستقلة، ثم إعادة النسخة الأصلية إلى التطبيق. لن يجري تحويل أو حذف للسجلات الآن. هل تعتمد الاستعادة؟'))return;
+    const currentRaw=localStorage.getItem(KEY);
+    if(typeof currentRaw!=='string'||!currentRaw)throw new Error('تعذر حفظ الحالة الحالية كنقطة رجوع؛ لم نستبدل البيانات.');
+    const rollbackKey=KEY+'.before-undo.'+Date.now();
+    localStorage.setItem(rollbackKey,currentRaw);
+    if(localStorage.getItem(rollbackKey)!==currentRaw)throw new Error('لم يتم التحقق من حفظ نقطة الرجوع الحالية؛ لم نستبدل البيانات.');
+    localStorage.setItem(KEY,originalRaw);
+    if(localStorage.getItem(KEY)!==originalRaw){localStorage.setItem(KEY,currentRaw);throw new Error('فشل التحقق من النسخة المستعادة؛ أعدنا الحالة الحالية.');}
+    if(msg)msg.textContent='تمت إعادة النسخة الأصلية المحفوظة قبل التحويل. جارٍ إعادة تحميل التطبيق للتحقق منها.';
+    location.reload();
+   }catch(err){if(msg)msg.textContent='لم تتم الاستعادة: '+String(err&&err.message||err)+'؛ لم نعلن نجاحها.';}
+  });
   gate.querySelector('#downloadMoneyOriginal').addEventListener('click',downloadOriginalMoneyData);
  }
  document.querySelector('.wrap').style.display='none';
@@ -1962,8 +1986,7 @@ function approveMoneyMigration(){
   previous=JSON.parse(JSON.stringify(data));
   moneyMigrationCommitInProgress=true;
   try{
-   // المستخدم أكد أن البيانات المالية القديمة سجلات اختبار. بعد حفظ نسخة أصلية مستقلة، أزل السجلات الاختبارية فقط مع إبقاء المحافظ والحسابات والإعدادات.
-   clearConfirmedTestFinancialRecords(data);
+   // لا نحذف أي سجلات أثناء تحويل وحدة المبالغ؛ نحول المبالغ فقط بعد حفظ النسخة الأصلية.
    ensureMoneyInFils(data);save();
   }
   catch(err){
