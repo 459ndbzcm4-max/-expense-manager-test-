@@ -1809,7 +1809,9 @@ let backupImportInProgress=false;async function handleBackupFileSelection(file,i
   const rollbackKey=ROLLBACK_KEY;
   let importStarted=false;
   try{
-   persistRollbackSnapshot(priorRaw,priorData,localStorage,rollbackKey);
+   // The independent recovery page has already saved and read-verified the exact prior storage in IndexedDB.
+   // Avoid a second localStorage copy during queued recovery: it can fail under quota pressure and block rescue.
+   if(!(options&&options.rollbackAlreadySaved===true))persistRollbackSnapshot(priorRaw,priorData,localStorage,rollbackKey);
    if(recoveryMode){recoveryImportInProgress=true;dataLoadBlocked=false;}
    importStarted=true;
    data=candidate;save();renderAll();
