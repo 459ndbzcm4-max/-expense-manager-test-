@@ -1814,9 +1814,15 @@ let backupImportInProgress=false;async function handleBackupFileSelection(file,i
    if(!(options&&options.rollbackAlreadySaved===true))persistRollbackSnapshot(priorRaw,priorData,localStorage,rollbackKey);
    if(recoveryMode){recoveryImportInProgress=true;dataLoadBlocked=false;}
    importStarted=true;
-   data=candidate;save();renderAll();
+   data=candidate;save();
+   // Read-after-write verification: never report recovery success unless the browser's local store contains the imported record counts and fils unit.
+   const storedRaw=localStorage.getItem(KEY);if(!storedRaw)throw new Error('تم تنفيذ الحفظ لكن تعذر قراءة البيانات المحفوظة للتحقق.');
+   const stored=JSON.parse(storedRaw);
+   for(const key of ['wallets','accounts','transactions','transfers','debts','payments','journalEntries','audit']){if(!Array.isArray(stored[key])||stored[key].length!==candidate[key].length)throw new Error('فشل التحقق بعد الحفظ: عدد سجلات '+key+' لا يطابق النسخة.');}
+   if(stored.moneyUnit!=='fils'||stored.version!==2)throw new Error('فشل التحقق بعد الحفظ: وحدة المبالغ أو إصدار البيانات غير مطابق.');
+   renderAll();
    if(recoveryMode){recoveryImportInProgress=false;dataLoadBlocked=false;moneyMigrationPending=false;const gate=document.getElementById('moneyMigrationGate');if(gate)gate.remove();document.querySelector('.wrap').style.display='';}
-   window.__backupImportResult={status:'success'};$('backupStatus').textContent=recoveryMode?'تم إنقاذ البيانات من النسخة الاحتياطية بعد التحقق. احتُفظ بنسخة من البيانات السابقة في نقطة الرجوع المحلية.':'تمت الاستعادة بعد التحقق. حُفظت نقطة الرجوع المحلية السابقة؛ نزّلها إلى «الملفات» قبل استعادة أخرى.';
+   window.__backupImportResult={status:'success',verified:true,counts:Object.fromEntries(['wallets','accounts','transactions','transfers','debts','payments','journalEntries','audit'].map(key=>[key,stored[key].length]))};$('backupStatus').textContent=(recoveryMode?'تم إنقاذ البيانات والتحقق من قراءتها من التخزين المحلي. ':'تمت الاستعادة والتحقق من قراءتها من التخزين المحلي. ')+'السجلات: محافظ '+stored.wallets.length+'، حسابات '+stored.accounts.length+'، عمليات '+stored.transactions.length+'، تحويلات '+stored.transfers.length+'، ذمم '+stored.debts.length+'، تسويات '+stored.payments.length+'، قيود '+stored.journalEntries.length+'، تدقيق '+stored.audit.length+'. حُفظت نقطة الرجوع السابقة.';
   }
   catch(err){
    if(importStarted){
