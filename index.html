@@ -1782,7 +1782,7 @@ async function downloadRollbackSnapshot(){
  }
 }
 $('downloadRollback').addEventListener('click',downloadRollbackSnapshot);
-$('restorePreMigrationSnapshotBackup').addEventListener('click',()=>{if(typeof window.__restorePreMigrationSnapshot==='function'){window.__restorePreMigrationSnapshot();}else{$('backupStatus').textContent='لم يتم تحميل دالة الاستعادة بعد؛ أعد تحميل صفحة التطبيق.';}});
+$('restorePreMigrationSnapshotBackup').addEventListener('click',()=>{try{if(typeof window.__restorePreMigrationSnapshot==='function'){window.__restorePreMigrationSnapshot();}else{const m='دالة الاستعادة لم تكتمل تهيئتها في هذه الصفحة.';$('backupStatus').textContent=m;alert(m);}}catch(e){const m='تعذر تشغيل زر الاستعادة: '+String(e&&e.message||e);$('backupStatus').textContent=m;alert(m);}});
 let backupImportInProgress=false;async function handleBackupFileSelection(file,input,options){window.__backupImportResult={status:'running'};if(backupImportInProgress){window.__backupImportResult={status:'busy',message:'الفحص أو الاستعادة قيد التنفيذ بالفعل؛ انتظر النتيجة.'};$('backupStatus').textContent=window.__backupImportResult.message;return;}if(!file){$('backupStatus').textContent='لم يتم اختيار ملف؛ لم تتغير البيانات.';return;}backupImportInProgress=true;$('backupStatus').textContent='تم اختيار «'+String(file.name||'ملف JSON')+'»؛ جارٍ فحصه قبل الاستعادة…';$('backupPreview').textContent='';try{
  const candidate=await parseBackupFile(file),summary='الملف صالح مبدئيًا. المحافظ: '+candidate.wallets.length+'، الحسابات: '+candidate.accounts.length+'، العمليات: '+candidate.transactions.length+'، التحويلات: '+candidate.transfers.length+'، الذمم: '+candidate.debts.length+'، التسويات: '+candidate.payments.length+'، سجلات التدقيق: '+candidate.audit.length;
  $('backupPreview').textContent=summary;
@@ -1951,18 +1951,24 @@ function rollbackMoneyMigration(previous,priorRaw,storage=localStorage){
  return true;
 }
 window.__restorePreMigrationSnapshot=()=>{
- const prefix=KEY+'.pre-money-migration.';
- const snapshots=Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort((a,b)=>Number(b.slice(prefix.length))-Number(a.slice(prefix.length)));
- const msg=document.getElementById('moneyMigrationMessage')||document.getElementById('backupStatus');
- if(!snapshots.length){if(msg)msg.textContent='لم نعثر على نسخة ما قبل التحويل في مساحة تخزين هذه النسخة من التطبيق. لم تتغير البيانات.';else alert('لم نعثر على نسخة ما قبل التحويل في مساحة تخزين هذه النسخة من التطبيق.');return;}
- const originalRaw=localStorage.getItem(snapshots[0]);
+ const msg=document.getElementById('backupStatus');
  try{
+  const prefix=KEY+'.pre-money-migration.';
+  const snapshots=Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort((a,b)=>Number(b.slice(prefix.length))-Number(a.slice(prefix.length)));
+  if(!snapshots.length){
+   const related=Object.keys(localStorage).filter(k=>k.toLowerCase().includes('pre-money-migration'));
+   const detail='لم نعثر على نسخة محفوظة قبل التحويل ضمن مساحة التخزين الحالية. مفاتيح النسخ المرتبطة التي عُثر عليها: '+related.length+'.';
+   if(msg)msg.textContent=detail+' لم تتغير أي بيانات.';
+   alert(detail+' لم تتغير أي بيانات. قد تكون النسخة في مساحة تخزين أيقونة/صفحة مختلفة.');
+   return;
+  }
+  const originalRaw=localStorage.getItem(snapshots[0]);
   if(typeof originalRaw!=='string'||!originalRaw)throw new Error('النسخة المحفوظة فارغة.');
   const parsed=JSON.parse(originalRaw);
   if(!parsed||parsed.version!==2)throw new Error('نسخة ما قبل التحويل ليست من إصدار البيانات المتوقع.');
   validateLoadedDataShape(parsed);
   const counts=['transactions','transfers','debts','payments','journalEntries','audit'].map(k=>k+': '+parsed[k].length).join('، ');
-  if(!confirm('وجدت نسخة محفوظة قبل تحويل وحدة المبالغ. '+counts+'\n\nسيتم حفظ الحالة الحالية في نقطة رجوع مستقلة، ثم إعادة النسخة الأصلية إلى التطبيق. لن يجري تحويل أو حذف للسجلات الآن. هل تعتمد الاستعادة؟'))return;
+  if(!confirm('تم العثور على نسخة أصلية محفوظة. '+counts+'\n\nسيحفظ التطبيق الحالة الحالية في نقطة رجوع مستقلة، ثم يعيد النسخة الأصلية. لن يتم حذف السجلات أو تحويل المبالغ الآن. هل تعتمد الاستعادة؟'))return;
   const currentRaw=localStorage.getItem(KEY);
   if(typeof currentRaw!=='string'||!currentRaw)throw new Error('تعذر حفظ الحالة الحالية كنقطة رجوع؛ لم نستبدل البيانات.');
   const rollbackKey=KEY+'.before-undo.'+Date.now();
@@ -1970,9 +1976,15 @@ window.__restorePreMigrationSnapshot=()=>{
   if(localStorage.getItem(rollbackKey)!==currentRaw)throw new Error('لم يتم التحقق من حفظ نقطة الرجوع الحالية؛ لم نستبدل البيانات.');
   localStorage.setItem(KEY,originalRaw);
   if(localStorage.getItem(KEY)!==originalRaw){localStorage.setItem(KEY,currentRaw);throw new Error('فشل التحقق من النسخة المستعادة؛ أعدنا الحالة الحالية.');}
-  if(msg)msg.textContent='تمت إعادة النسخة الأصلية المحفوظة قبل التحويل. جارٍ إعادة تحميل التطبيق للتحقق منها.';
+  const done='تمت استعادة النسخة الأصلية والتحقق من حفظها. سيعاد تحميل التطبيق الآن.';
+  if(msg)msg.textContent=done;
+  alert(done);
   location.reload();
- }catch(err){if(msg)msg.textContent='لم تتم الاستعادة: '+String(err&&err.message||err)+'؛ لم نعلن نجاحها.';else alert('لم تتم الاستعادة: '+String(err&&err.message||err));}
+ }catch(err){
+  const detail='تعذرت الاستعادة: '+String(err&&err.message||err)+'؛ لم نعلن نجاحها.';
+  if(msg)msg.textContent=detail;
+  alert(detail);
+ }
 };
 function approveMoneyMigration(){
  const msg=document.getElementById('moneyMigrationMessage');
