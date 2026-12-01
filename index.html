@@ -1866,7 +1866,31 @@ function showMoneyMigrationGate(){
   gate.innerHTML='<div style="max-width:560px;background:#fff;border:1px solid #dce3ec;border-radius:16px;padding:20px;box-shadow:0 8px 32px #0002;font-family:Arial,Tahoma,sans-serif;line-height:1.8;color:#182230"><h2 id="moneyMigrationTitle" style="margin-top:0">'+(blocked?'تم إيقاف فتح البيانات حفاظًا عليها':'يلزم اعتماد تحويل وحدة المبالغ')+'</h2><p>'+(blocked?esc(dataLoadError):(!canMigrate?'وحدة المبالغ المسجلة غير معروفة أو غير مدعومة. أوقفنا التحويل التلقائي؛ نزّل البيانات الأصلية واطلب فحصها قبل المتابعة.':'تحتوي البيانات المحلية على سجلات لا تحمل علامة تؤكد أن المبالغ محفوظة بالفلس. التحويل المتوقع يفترض أن الأرقام الحالية بالدينار الأردني، ويحوّل كل مبلغ إلى الفلس (× 1000).'))+'</p>'+(blocked?'<p><strong>لم نفتح سجلًا فارغًا ولم نكتب فوق البيانات.</strong> نزّل البيانات الأصلية واحتفظ بها قبل أي محاولة استعادة.</p>':(!canMigrate?'<p><strong>لن نجري أي تحويل لأن وحدة المبالغ غير معروفة.</strong></p>':'<p><strong>لن يُجرى أي تعديل قبل موافقتك.</strong> عند الموافقة، تُحفظ نسخة أصلية مستقلة داخل تخزين المتصفح قبل التحويل. ويُنصح بتنزيل نسخة خارجية أيضًا.</p>'))+'<p id="moneyMigrationMessage" role="alert" aria-live="assertive" aria-atomic="true" style="color:#C2413B"></p><div style="display:flex;gap:8px;flex-wrap:wrap">'+(blocked?'<button id="recoverFromBackup" style="border:0;border-radius:8px;padding:11px 16px;background:#2160D5;color:#fff;font-size:15px">استعادة نسخة احتياطية سليمة</button>':(!canMigrate?'':'<button id="approveMoneyMigration" style="border:0;border-radius:8px;padding:11px 16px;background:#2160D5;color:#fff;font-size:15px">حفظ نسخة أصلية وحذف السجلات الاختبارية واعتماد التحويل</button>'))+'<button id="downloadMoneyOriginal" style="border:1px solid #cbd5e1;border-radius:8px;padding:11px 16px;background:#fff;color:#182230;font-size:15px">تنزيل البيانات الأصلية</button></div><p style="font-size:12px;color:#64748B">لن يمكن استخدام التطبيق قبل حسم سلامة البيانات ووحدة المبالغ.</p></div>';
   document.body.appendChild(gate);
   const approve=gate.querySelector('#approveMoneyMigration');if(approve)approve.addEventListener('click',approveMoneyMigration);
-  const recover=gate.querySelector('#recoverFromBackup');if(recover)recover.addEventListener('click',()=>{importMode='replace';mergePickerRequested=false;const picker=document.getElementById('importFile');if(picker)picker.click();});
+  const recover=gate.querySelector('#recoverFromBackup');if(recover)recover.addEventListener('click',()=>{
+  importMode='replace';mergePickerRequested=false;
+  const picker=document.getElementById('importFile');
+  if(!picker){const m=document.getElementById('moneyMigrationMessage');if(m)m.textContent='تعذر العثور على حقل اختيار ملف النسخة؛ لم تتغير البيانات.';return;}
+  const onBackupChosen=async()=>{
+   picker.removeEventListener('change',onBackupChosen);
+   const file=picker.files&&picker.files[0];
+   const m=document.getElementById('moneyMigrationMessage');
+   if(!file){if(m)m.textContent='لم يتم اختيار ملف؛ بقيت البيانات الأصلية كما هي.';return;}
+   const importer=window.__expenseManagerBackupImport;
+   if(typeof importer!=='function'){if(m)m.textContent='لم يتهيأ مستورد النسخ الاحتياطي؛ لم تتغير البيانات. أعد تحميل التطبيق قبل محاولة أخرى.';return;}
+   if(m)m.textContent='تم اختيار الملف؛ جارٍ فحصه والتحقق من السجلات…';
+   try{
+    await importer(file,picker);
+    const result=window.__backupImportResult;
+    if(result&&result.status==='success'&&result.verified===true){
+     if(m)m.textContent='تمت الاستعادة والتحقق من حفظ السجلات في التخزين المحلي.';
+    }else{
+     if(m)m.textContent=(result&&result.message)||document.getElementById('backupStatus')?.textContent||'لم تكتمل الاستعادة؛ بقيت شاشة الحماية والبيانات الأصلية.';
+    }
+   }catch(err){if(m)m.textContent='تعذرت الاستعادة: '+String(err&&err.message||err)+'؛ لم نتابع دون تحقق.';}
+  };
+  picker.addEventListener('change',onBackupChosen,{once:true});
+  picker.click();
+ });
   gate.querySelector('#downloadMoneyOriginal').addEventListener('click',downloadOriginalMoneyData);
  }
  document.querySelector('.wrap').style.display='none';
