@@ -195,7 +195,7 @@ header p{font-size:12px;line-height:1.45}
 <div class="card"><h2>التقارير والإحصاءات</h2><div id="reportPrintMeta" class="print-only"></div><div class="grid report-filters no-print"><div><label for="reportFrom">من تاريخ</label><input type="date" lang="en-GB" dir="ltr" id="reportFrom"></div><div><label for="reportTo">إلى تاريخ</label><input type="date" lang="en-GB" dir="ltr" id="reportTo"></div><div><label for="reportWallet">المحفظة</label><select id="reportWallet"></select></div><div><label for="reportAccount">الحساب</label><select id="reportAccount"></select></div></div><p class="muted no-print">مرشح المحفظة يحدد المعاملات وحركة المحافظ والتحويلات المتعلقة بالمحفظة المختارة. مرشح الحساب يحدد المعاملات التشغيلية وتفصيل الحسابات. كشف الذمم وملخص الأرصدة يعرضان كامل السجلات حتى نهاية الفترة، ولا يتغيران بمرشحي المحفظة والحساب حفاظًا على الصورة المحاسبية الشاملة.</p><div class="actions no-print"><button class="btn" id="runReport">إنشاء التقرير</button><button class="btn secondary" id="exportCsv">تصدير Excel (CSV)</button><button class="btn secondary" id="printReport">طباعة / حفظ PDF</button><button class="btn secondary" id="openReportPage">فتح التقرير في صفحة مستقلة</button></div><p class="muted no-print">لإنشاء PDF: اختر «طباعة / حفظ PDF»، ثم من خيارات الطباعة على الجهاز اختر «حفظ في الملفات» أو خيار PDF المتاح. ملف CSV يفتح في Excel، وقد تحتاج إلى اختيار ترميز UTF-8 عند الاستيراد.</p><div id="reportSummary" class="stats"></div><div class="card"><h2>كشف الدخل</h2><div id="incomeReport" class="empty">إنشاء التقرير لعرض كشف الدخل.</div></div><div class="card"><h2>حركة النقدية والمحافظ</h2><div id="walletMovementReport" class="empty">إنشاء التقرير لعرض حركة المحافظ.</div></div><div class="card"><h2>التحويلات بين المحافظ — وفق مرشح المحفظة</h2><div id="reportTransfers" class="empty">إنشاء التقرير لعرض التحويلات.</div></div><div class="card"><h2>سجل الإلغاءات — شامل لجميع المحافظ والحسابات</h2><div id="reportAudit" class="empty">إنشاء التقرير لعرض سجل الإلغاءات.</div></div><div class="card"><h2>كشف الذمم حسب التاريخ — جميع المحافظ</h2><div id="debtReport" class="empty">إنشاء التقرير لعرض الذمم.</div></div><div class="card"><h2>تفصيل حسب الحساب</h2><div id="accountReport" class="empty">اضغط «إنشاء التقرير» لعرض النتائج.</div></div><div class="card"><h2>تفصيل المعاملات</h2><div id="reportRows" class="empty">لا توجد نتائج.</div></div><div class="card"><h2>أرصدة المحافظ في نهاية الفترة</h2><div id="reportWallets" class="empty">لا توجد محافظ.</div></div><div class="card"><h2>ملخص الذمم</h2><div id="reportDebts" class="empty">لا توجد ذمم.</div></div><div class="card"><h2>ملخص الأرصدة — الأستاذ العام كامل</h2><p class="muted">الأرصدة مستخرجة من القيود المزدوجة. عند ظهور أخطاء في الفحص، يجب مراجعة الحسابات المرتبطة بالعمليات القديمة قبل اعتماد النتائج.</p><div class="actions no-print"><button class="btn secondary" id="runLedgerTests">تشغيل الاختبارات المحاسبية</button></div><div id="ledgerTestResults" class="muted" role="status" aria-live="polite" aria-atomic="true"></div><div id="trialBalance" class="empty">اضغط «إنشاء التقرير».</div></div></div>
 </section>
 <section id="backup" class="panel">
-<div class="card"><h2>النسخ الاحتياطي والاستعادة</h2><p>احفظ نسخة JSON في تطبيق «الملفات» على الآيفون. النسخة تشمل المحافظ والحسابات والمعاملات والتحويلات والذمم وسجل السداد.</p><div class="actions"><button class="btn" id="exportJson">تنزيل نسخة احتياطية موثقة</button><button class="btn secondary" id="exportEncrypted">نسخة احتياطية مشفرة</button><div class="file-import-control"><label for="importFile">اختر ملف النسخة الاحتياطية (JSON)</label><input id="importFile" type="file" accept=".json,application/json" class="file-picker-native" aria-label="اختر ملف النسخة الاحتياطية"><button class="btn secondary" type="button" id="runSelectedBackup">فحص الملف المختار</button><p class="muted">بعد اختيار الملف اضغط «فحص الملف المختار» لبدء القراءة والفحص يدويًا إذا لم يبدأ تلقائيًا.</p></div></div><p class="warn">مهم على الآيفون: استعد النسخة من داخل التطبيق الذي يحتوي سجلاتك، وليس من صفحة مستقلة في Safari؛ قد يكون لكل منهما تخزين محلي منفصل. افتح التطبيق من أيقونته ثم «المزيد» ← «النسخ الاحتياطي واستعادة البيانات».</p><p class="muted">تُفحص سلامة الملف ومحتوياته قبل الاستعادة. تحتفظ الاستعادة بنقطة رجوع محلية واحدة قابلة للتنزيل وإعادة الاستيراد؛ نزّلها إلى تطبيق «الملفات» قبل استبدالها باستعادة لاحقة. يمكنك أيضًا إنشاء نسخة مشفرة بكلمة مرور.</p><div class="actions"><button class="btn secondary" id="mergeJson">دمج نسخة احتياطية</button><button class="btn secondary" id="downloadRollback">تنزيل نقطة الرجوع المحلية</button></div><div class="actions"><button class="btn secondary" id="runBackupTests">تشغيل اختبارات النسخ الاحتياطي</button></div><div id="backupTestResults" class="muted" role="status" aria-live="polite" aria-atomic="true"></div><div id="backupPreview" class="muted" role="status" aria-live="polite" aria-atomic="true"></div><div id="backupStatus" class="muted" role="status" aria-live="polite" aria-atomic="true"></div></div>
+<div class="card"><h2>النسخ الاحتياطي والاستعادة</h2><p>احفظ نسخة JSON في تطبيق «الملفات» على الآيفون. النسخة تشمل المحافظ والحسابات والمعاملات والتحويلات والذمم وسجل السداد.</p><div class="actions"><button class="btn" id="exportJson">تنزيل نسخة احتياطية موثقة</button><button class="btn secondary" id="exportEncrypted">نسخة احتياطية مشفرة</button><div class="file-import-control"><label for="importFile">اختر ملف النسخة الاحتياطية (JSON)</label><input id="importFile" type="file" accept=".json,application/json" class="file-picker-native" aria-label="اختر ملف النسخة الاحتياطية"><button class="btn secondary" type="button" id="runSelectedBackup" onclick="window.__runSelectedBackupNow()">فحص الملف المختار</button><p class="muted">بعد اختيار الملف اضغط «فحص الملف المختار» لبدء القراءة والفحص يدويًا إذا لم يبدأ تلقائيًا.</p></div></div><p class="warn">مهم على الآيفون: استعد النسخة من داخل التطبيق الذي يحتوي سجلاتك، وليس من صفحة مستقلة في Safari؛ قد يكون لكل منهما تخزين محلي منفصل. افتح التطبيق من أيقونته ثم «المزيد» ← «النسخ الاحتياطي واستعادة البيانات».</p><p class="muted">تُفحص سلامة الملف ومحتوياته قبل الاستعادة. تحتفظ الاستعادة بنقطة رجوع محلية واحدة قابلة للتنزيل وإعادة الاستيراد؛ نزّلها إلى تطبيق «الملفات» قبل استبدالها باستعادة لاحقة. يمكنك أيضًا إنشاء نسخة مشفرة بكلمة مرور.</p><div class="actions"><button class="btn secondary" id="mergeJson">دمج نسخة احتياطية</button><button class="btn secondary" id="downloadRollback">تنزيل نقطة الرجوع المحلية</button></div><div class="actions"><button class="btn secondary" id="runBackupTests">تشغيل اختبارات النسخ الاحتياطي</button></div><div id="backupTestResults" class="muted" role="status" aria-live="polite" aria-atomic="true"></div><div id="backupPreview" class="muted" role="status" aria-live="polite" aria-atomic="true"></div><div id="backupStatus" class="muted" role="status" aria-live="polite" aria-atomic="true"></div></div>
 <div class="card"><h2>حماية البيانات</h2><p class="muted">التطبيق لا يرسل معلومات مالية أو أسماء أو أرقام هواتف إلى GitHub أو إلى خادم. التخزين المحلي ليس بديلاً عن النسخ الاحتياطي. لا تشارك ملف JSON لأنه يحتوي على بياناتك الخاصة.</p></div>
 </section>
 <section id="settings" class="panel">
@@ -1992,31 +1992,23 @@ if(!showMoneyMigrationGate()){}else renderAll();
  }
 })();
 </script><script>
-/* Keep the recovery button connected to the app's fully validated import pipeline.
-   Do not write the wrapper payload directly: parseBackupFile normalizes and validates
-   accounting, debt relations, journal balance, wallet timelines, and recovery state. */
-(function(){
- 'use strict';
+/* Direct inline button entry point avoids depending on a late DOM handler assignment. */
+window.__runSelectedBackupNow=async function(){
  const button=document.getElementById('runSelectedBackup');
  const input=document.getElementById('importFile');
  const status=document.getElementById('backupStatus');
  if(!button||!input)return;
- button.onclick=async function(){
-  const file=input.files&&input.files[0];
-  if(!file){if(status)status.textContent='اختر ملف النسخة الاحتياطية أولًا؛ لم تتغير البيانات.';return;}
-  const importer=window.__expenseManagerBackupImport;
-  if(typeof importer!=='function'){
-   if(status)status.textContent='تعذر تهيئة مسار الاستيراد الأصلي. لم تتغير البيانات؛ أعد تحميل صفحة التطبيق.';
-   return;
-  }
-  if(button.disabled)return;
-  button.disabled=true;const originalLabel=button.textContent;button.textContent='جارٍ فحص الملف…';
-  if(status)status.textContent='بدأ فحص الملف المختار. انتظر نتيجة الفحص قبل أي ضغط آخر.';
-  try{await importer(file,input);}
-  catch(err){if(status)status.textContent='لم تتم الاستعادة: '+String(err&&err.message||err);}
-  finally{button.disabled=false;button.textContent=originalLabel;}
- };
-})();</script><script>
+ const file=input.files&&input.files[0];
+ if(!file){if(status)status.textContent='اختر ملف النسخة الاحتياطية أولًا؛ لم تتغير البيانات.';return;}
+ const importer=window.__expenseManagerBackupImport;
+ if(typeof importer!=='function'){if(status)status.textContent='تعذر تهيئة فاحص النسخ الاحتياطية. لم تتغير البيانات.';return;}
+ if(button.dataset.running==='1')return;
+ button.dataset.running='1';button.disabled=true;const originalLabel='فحص الملف المختار';button.textContent='جارٍ فحص الملف…';
+ if(status)status.textContent='تم تشغيل زر الفحص؛ جارٍ قراءة الملف الآن…';
+ try{await importer(file,input);}
+ catch(err){if(status)status.textContent='فشل الفحص: '+String(err&&err.message||err);}
+ finally{button.dataset.running='0';button.disabled=false;button.textContent=originalLabel;}
+};</script><script>
 (function(){
  const params=new URLSearchParams(location.search);
  if(!params.has('openBackup'))return;
