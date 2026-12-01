@@ -1868,16 +1868,28 @@ function showMoneyMigrationGate(){
   const approve=gate.querySelector('#approveMoneyMigration');if(approve)approve.addEventListener('click',approveMoneyMigration);
   const recover=gate.querySelector('#recoverFromBackup');if(recover)recover.addEventListener('click',()=>{
   importMode='replace';mergePickerRequested=false;
-  const picker=document.getElementById('importFile');
-  if(!picker){const m=document.getElementById('moneyMigrationMessage');if(m)m.textContent='تعذر العثور على حقل اختيار ملف النسخة؛ لم تتغير البيانات.';return;}
-  if(picker.__recoveryChangeHandler)picker.removeEventListener('change',picker.__recoveryChangeHandler);
+  const m=document.getElementById('moneyMigrationMessage');
+  // The main .wrap (and its importFile input) is hidden behind this recovery gate.
+  // Create a fresh, visible file input inside the gate and open it directly from
+  // the user's tap; iOS Safari ignores clicks on file inputs inside display:none.
+  const picker=document.createElement('input');
+  picker.type='file';picker.accept='.json,application/json';
+  picker.setAttribute('aria-label','اختر ملف النسخة الاحتياطية JSON');
+  picker.style.cssText='display:block;width:100%;min-height:48px;margin-top:12px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:16px';
+  const label=document.createElement('label');
+  label.textContent='اختر ملف النسخة الاحتياطية من تطبيق «الملفات»';
+  label.style.cssText='display:block;margin-top:10px;font-weight:700';
+  const previous=gate.querySelector('[data-recovery-file-picker]');
+  if(previous)previous.remove();
+  const pickerWrap=document.createElement('div');pickerWrap.dataset.recoveryFilePicker='1';
+  pickerWrap.append(label,picker);gate.querySelector('div').appendChild(pickerWrap);
   const onBackupChosen=async()=>{
-   picker.removeEventListener('change',onBackupChosen);picker.__recoveryChangeHandler=null;
+   picker.removeEventListener('change',onBackupChosen);
    const file=picker.files&&picker.files[0];
-   const m=document.getElementById('moneyMigrationMessage');
    if(!file){if(m)m.textContent='لم يتم اختيار ملف؛ بقيت البيانات الأصلية كما هي.';return;}
    const importer=window.__expenseManagerBackupImport;
    if(typeof importer!=='function'){if(m)m.textContent='لم يتهيأ مستورد النسخ الاحتياطي؛ لم تتغير البيانات. أعد تحميل التطبيق قبل محاولة أخرى.';return;}
+   importMode='replace';mergePickerRequested=false;
    if(m)m.textContent='تم اختيار الملف؛ جارٍ فحصه والتحقق من السجلات…';
    try{
     await importer(file,picker);
@@ -1889,9 +1901,8 @@ function showMoneyMigrationGate(){
     }
    }catch(err){if(m)m.textContent='تعذرت الاستعادة: '+String(err&&err.message||err)+'؛ لم نتابع دون تحقق.';}
   };
-  picker.__recoveryChangeHandler=onBackupChosen;
   picker.addEventListener('change',onBackupChosen);
-  picker.value='';
+  if(m)m.textContent='اضغط حقل اختيار الملف الظاهر أدناه؛ سيُفتح منتقي الملفات مباشرة.';
   picker.click();
  });
   gate.querySelector('#downloadMoneyOriginal').addEventListener('click',downloadOriginalMoneyData);
