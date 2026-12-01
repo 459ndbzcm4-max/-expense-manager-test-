@@ -1782,7 +1782,7 @@ async function downloadRollbackSnapshot(){
  }
 }
 $('downloadRollback').addEventListener('click',downloadRollbackSnapshot);
-$('restorePreMigrationSnapshotBackup').addEventListener('click',window.__restorePreMigrationSnapshot);
+$('restorePreMigrationSnapshotBackup').addEventListener('click',()=>{if(typeof window.__restorePreMigrationSnapshot==='function'){window.__restorePreMigrationSnapshot();}else{$('backupStatus').textContent='لم يتم تحميل دالة الاستعادة بعد؛ أعد تحميل صفحة التطبيق.';}});
 let backupImportInProgress=false;async function handleBackupFileSelection(file,input,options){window.__backupImportResult={status:'running'};if(backupImportInProgress){window.__backupImportResult={status:'busy',message:'الفحص أو الاستعادة قيد التنفيذ بالفعل؛ انتظر النتيجة.'};$('backupStatus').textContent=window.__backupImportResult.message;return;}if(!file){$('backupStatus').textContent='لم يتم اختيار ملف؛ لم تتغير البيانات.';return;}backupImportInProgress=true;$('backupStatus').textContent='تم اختيار «'+String(file.name||'ملف JSON')+'»؛ جارٍ فحصه قبل الاستعادة…';$('backupPreview').textContent='';try{
  const candidate=await parseBackupFile(file),summary='الملف صالح مبدئيًا. المحافظ: '+candidate.wallets.length+'، الحسابات: '+candidate.accounts.length+'، العمليات: '+candidate.transactions.length+'، التحويلات: '+candidate.transfers.length+'، الذمم: '+candidate.debts.length+'، التسويات: '+candidate.payments.length+'، سجلات التدقيق: '+candidate.audit.length;
  $('backupPreview').textContent=summary;
